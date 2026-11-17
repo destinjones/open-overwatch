@@ -9,10 +9,10 @@ import { r1, r2, km, plural, areaData, limitProp } from './words.mjs';
 
 export function cablesTool(ctx) {
   const { feeds } = ctx, site = feeds.siteBase;
-  let maps = null;
   const both = (/** @type {readonly string[]} */ [url, mirror], signal) => feeds.json(url, { ttl: 864e5, timeout: 60e3, maxBytes: 40e6, signal }).catch(() => feeds.json(mirror, { ttl: 864e5, timeout: 60e3, maxBytes: 40e6, signal }));
-  const load = signal => (maps = maps || Promise.all([both(CABLE_URLS, signal), both(LANDING_URLS, signal)])
-    .then(([c, l]) => ({ cables: derive(c, 'cables', parseCables), landings: derive(l, 'landings', parseLandings) }), e => { maps = null; throw e; }));
+  // no promise kept here (one caller's cancel would fail the others waiting on it): the feeds share the request and keep the answer
+  const load = signal => Promise.all([both(CABLE_URLS, signal), both(LANDING_URLS, signal)])
+    .then(([c, l]) => ({ cables: derive(c, 'cables', parseCables), landings: derive(l, 'landings', parseLandings) }));
   const detail = (id, signal) => feeds.json(cableUrl(id), { ttl: 864e5, timeout: 20e3, signal }).then(parseCable, () => null);
   const station = (id, signal) => feeds.json(landingUrl(id), { ttl: 864e5, timeout: 20e3, signal }).then(parseLanding, () => null);
 

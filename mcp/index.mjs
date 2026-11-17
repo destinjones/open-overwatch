@@ -21,5 +21,12 @@ export function createOverwatchServer({ site = SITE, fetchImpl, sgp4, now = Date
   let lib = null;
   const load = () => (lib = lib || importSgp4().catch(() => { lib = null; throw new ToolError('satellite.js is missing: run npm install in the open-overwatch folder', 'unavailable'); }));
   const ctx = { feeds, now, sgp4: sgp4 ? async () => sgp4 : load };
-  return createMcpServer({ name: 'open-overwatch', title: 'Open Overwatch', version: VERSION, instructions: INSTRUCTIONS, tools: createTools(ctx).filter(t => !omit.includes(t.name)), resources: [panelResource(base, VERSION)], prompts: PROMPTS, log });
+  // a server with tools left out says so in its prompts and instructions, which otherwise send the model to tools it doesn't list
+  const gone = new Set(omit);
+  const prompts = !gone.size ? PROMPTS : PROMPTS.map(p => ({ ...p, render: a => {
+    const text = p.render(a), off = [...new Set(text.match(/\b[a-z]+(?:_[a-z]+)*\b/g) || [])].filter(n => gone.has(n));
+    return off.length ? `${text} (This server does not offer ${off.join(', ')}: leave ${off.length > 1 ? 'those' : 'that'} out instead of calling ${off.length > 1 ? 'them' : 'it'}, use the tools it lists, and say in a line what could not be checked.)` : text;
+  } }));
+  const instructions = gone.has('night_sky') ? INSTRUCTIONS.replace('; night_sky also gives the Tonight card', '') : INSTRUCTIONS;
+  return createMcpServer({ name: 'open-overwatch', title: 'Open Overwatch', version: VERSION, instructions, tools: createTools(ctx).filter(t => !omit.includes(t.name)), resources: [panelResource(base, VERSION)], prompts, log });
 }

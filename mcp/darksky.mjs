@@ -21,10 +21,11 @@ const DAY = 864e5;
 
 export function darkSkyTool(ctx) {
   const { feeds } = ctx, site = feeds.siteBase;
-  const memo = (f, k = { p: null }) => signal => k.p || (k.p = f(signal).catch(e => { k.p = null; throw e; }));
-  const atlas = memo(async signal => derive(await feeds.bytes(feeds.site('data/lightpollution.bin'), { ttl: 7 * DAY, timeout: 90e3, maxBytes: 4e6, signal }), 'atlas', r => decodeAtlas(r.bytes)));
-  const catalogue = memo(async signal => derive(await feeds.json(feeds.site('data/deepsky.json'), { ttl: 7 * DAY, signal }), 'deepsky', parseDeepsky));
-  const borders = memo(async signal => preparedBorders(await feeds.json(feeds.site('data/borders.json'), { ttl: DAY, timeout: 60e3, signal })));
+  // each call asks the feeds with its own signal (they share the request and keep the answer; derive builds once): a
+  // promise kept here would carry the first caller's signal, and its cancel would fail every other call waiting on it
+  const atlas = async signal => derive(await feeds.bytes(feeds.site('data/lightpollution.bin'), { ttl: 7 * DAY, timeout: 90e3, maxBytes: 4e6, signal }), 'atlas', r => decodeAtlas(r.bytes));
+  const catalogue = async signal => derive(await feeds.json(feeds.site('data/deepsky.json'), { ttl: 7 * DAY, signal }), 'deepsky', parseDeepsky);
+  const borders = async signal => preparedBorders(await feeds.json(feeds.site('data/borders.json'), { ttl: DAY, timeout: 60e3, signal }));
   return {
     name: 'dark_sky',
     title: 'Dark sky: light pollution and deep-sky objects tonight',

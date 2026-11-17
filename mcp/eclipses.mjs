@@ -17,10 +17,10 @@ const dur = s => `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s
 
 export function eclipsesTool(ctx) {
   const { feeds } = ctx, site = feeds.siteBase;
-  let borders = null;
   const whereIs = async (lat, lon, signal) => {
-    if (!borders) borders = feeds.json(feeds.site('data/borders.json'), { ttl: 864e5, timeout: 60e3, signal }).then(preparedBorders, e => { borders = null; throw e; });
-    const b = await borders.catch(() => null), c = b && countryAt(b, lon, lat);
+    // asked with this call's own signal each time (the feeds share the request and keep the answer): a promise kept here
+    // would be the first caller's, and its cancel would name an ocean for everyone else's eclipse on land
+    const b = await feeds.json(feeds.site('data/borders.json'), { ttl: 864e5, timeout: 60e3, signal }).then(preparedBorders, e => { if (signal && signal.aborted) throw e; return null; }), c = b && countryAt(b, lon, lat);
     return c ? c.name : oceanAt(lat, lon);
   };
 

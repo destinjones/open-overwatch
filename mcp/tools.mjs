@@ -105,6 +105,7 @@ export function createTools(ctx) {
         const own = new URL(site), page = u.pathname.startsWith(own.pathname) ? u.pathname.slice(own.pathname.length).replace(/^v\/\d[\w.-]*\//, '') : '';
         const kind = u.origin !== own.origin ? null : page === 'globe.html' && !u.search ? 'globe' : page === 'solar.html' ? 'solar' : page === 'tonight.html' && !u.search ? 'tonight' : null;
         if (!kind) throw new ToolError(`Only Open Overwatch links (${site}globe.html#…, solar.html or tonight.html) can be shown`, 'invalid_arguments');
+        if (kind === 'globe' && !u.href.includes('#')) u.hash = new URL(link({ camera: EARTH_VIEW })).hash;   // the plain page: the whole Earth (the panel shows a globe link with a view only)
         if (kind === 'globe') return { text: `Showing it on the globe: ${u.href}`, data: { url: u.href, kind, view: decodeView(u.hash) } };
         if (kind === 'solar') return { text: `Showing it in the 3D Solar System: ${u.href}`, data: { url: u.href, kind, view: null, solar: decodeSolarView(u.hash) } };
         return { text: `Showing the Tonight card: ${u.href}`, data: { url: u.href, kind, view: null, tonight: decodeTonight(u.hash) } };
@@ -369,7 +370,7 @@ export function createTools(ctx) {
       const d = await feeds.json(`${AIS}locations?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&radius=${Math.round(km)}`, { ttl: 20e3, headers: AIS_HEADERS, timeout: 30e3, signal });
       let near = parseAisLocations(d).filter(s => t - s.t < 3 * 3600e3).map(s => ({ ...s, km: distKm(area, s.lat, s.lon) })).filter(s => s.km <= km).sort((x, y) => x.km - y.km);
       const want = a.kind || a.name ? 60 : (a.limit || 15);
-      const pool = near.slice(0, want), meta = new Map();
+      const pool = near.slice(0, want), meta = new Map(), unchecked = (a.kind || a.name) && near.length > pool.length;   // a filter sees the pool only
       for (let i = 0; i < pool.length; i += 6) {   // a few at a time: be gentle with the feed
         const got = await Promise.all(pool.slice(i, i + 6).map(s => feeds.json(`${AIS}vessels/${s.mmsi}`, { ttl: 3600e3, headers: AIS_HEADERS, signal }).catch(() => null)));
         for (const v of parseAisVessels(got.filter(Boolean))) meta.set(v.mmsi, v);
@@ -384,8 +385,8 @@ export function createTools(ctx) {
         draught_m: v.draught, lat: Number(s.lat.toFixed(4)), lon: Number(s.lon.toFixed(4)), distance_km: r2(s.km), reported: iso(s.t), provenance: lineFor('ships', [rep('digitraffic', { dataAt: s.t })], { now: t }) }; });
       const camera = frame(lat, lon, Math.max(2, Math.min(km, 40)), { tilt: 55 }), url = link({ camera, on: ['ships'] });
       const lines = list.map(s => `${s.name || 'MMSI ' + s.mmsi} · ${s.type || 'type unknown'} · ${s.status || ''}${s.speed_kn != null ? ` · ${s.speed_kn} kn` : ''}${s.course_deg != null && s.speed_kn >= 0.5 ? ` heading ${compass(s.course_deg)}` : ''}${s.destination ? ` · to ${s.destination}` : ''}${s.eta ? ` (ETA ${utc(Date.parse(s.eta))})` : ''}${s.length_m ? ` · ${s.length_m} m` : ''} · ${s.distance_km} km away`);
-      const head = near.length ? `${plural(near.length, 'ship')} reported within ${Math.round(km)} km of ${area.label}${rows.length < near.length ? `; ${a.kind || a.name ? 'matching' : 'nearest'} ${rows.length}:` : ':'}` : `No ships reported within ${Math.round(km)} km of ${area.label} in the last 3 hours.`;
-      return { text: [head, ...lines, `Ships on the globe: ${url}`].join('\n'), data: { total: near.length, ships: list, area: areaData(area), url, source: 'Fintraffic / Digitraffic marine AIS (CC BY 4.0)' } };
+      const head = near.length ? `${plural(near.length, 'ship')} reported within ${Math.round(km)} km of ${area.label}${rows.length < near.length ? `; ${a.kind || a.name ? `matching ${rows.length}${unchecked ? ` among the ${pool.length} nearest (names and kinds are looked up for those only: a smaller radius or a nearer place checks the rest)` : ''}` : `nearest ${rows.length}`}:` : ':'}` : `No ships reported within ${Math.round(km)} km of ${area.label} in the last 3 hours.`;
+      return { text: [head, ...lines, `Ships on the globe: ${url}`].join('\n'), data: { total: near.length, ...(unchecked ? { checked: pool.length } : {}), ships: list, area: areaData(area), url, source: 'Fintraffic / Digitraffic marine AIS (CC BY 4.0)' } };
     },
   };
 

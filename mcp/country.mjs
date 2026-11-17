@@ -56,9 +56,10 @@ export { preparedBorders };   // data/borders.json prepared once per isolate (mc
 
 export function countryTool(ctx) {
   const { feeds } = ctx, site = feeds.siteBase;
-  let loaded = null;
-  const load = signal => (loaded = loaded || Promise.all([feeds.json(feeds.site('data/countries.json'), { ttl: 864e5, signal }), feeds.json(feeds.site('data/borders.json'), { ttl: 864e5, timeout: 60e3, signal })])
-    .then(([c, b]) => ({ facts: (c && c.countries) || {}, credit: c && c.source, updated: c && c.updated, borders: preparedBorders(b) }), e => { loaded = null; throw e; }));
+  // no promise kept here: one built with the first caller's signal would fail every call waiting on it when that caller
+  // cancels. The feeds share the request and keep the answer for its ttl, and preparedBorders builds once per answer.
+  const load = signal => Promise.all([feeds.json(feeds.site('data/countries.json'), { ttl: 864e5, signal }), feeds.json(feeds.site('data/borders.json'), { ttl: 864e5, timeout: 60e3, signal })])
+    .then(([c, b]) => ({ facts: (c && c.countries) || {}, credit: c && c.source, updated: c && c.updated, borders: preparedBorders(b) }));
 
   return {
     name: 'country_briefing',

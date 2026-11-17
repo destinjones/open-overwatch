@@ -84,3 +84,9 @@ test('voice: "fly it" is not the start of a place name', () => {
   assert.deepEqual(parse('fly to Italy'), { act: 'go', place: 'italy' });
   assert.notEqual(parse('fly italy').act, 'flyroute');
 });
+
+test('MGRS: the top edge of band X (84°N exactly) keeps the Svalbard zones', () => {
+  assert.equal(utmZone(84, 10), 33); assert.equal(utmZone(84, 25), 35); assert.equal(utmZone(84, 40), 37); assert.equal(utmZone(84, 5), 31);
+  for (const lon of [0, 10, 20, 25, 34, 41.9]) assert.match(toMgrs(84, lon), /^3[1357]X /, `84, ${lon}`);
+  assert.equal(utmZone(84, 50), 39); assert.equal(utmZone(84, -3), 30);
+});

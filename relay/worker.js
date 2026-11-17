@@ -87,7 +87,7 @@ export default {
     let target;
     try { target = new URL(u.searchParams.get('url') || ''); } catch (e) { return reply(400, 'url= must be a full https URL'); }
     const t = u.searchParams.get('t') || '';
-    if (keys.length !== (t ? 2 : 1) || (t && !/^\d{1,12}$/.test(t)) || u.href !== canonical(target, u.origin, t))
+    if (keys.length !== (t ? 2 : 1) || (t && !/^[1-9]\d{0,11}$/.test(t)) || u.href !== canonical(target, u.origin, t))
       return reply(400, 'one form only: /?url=' + encodeURIComponent(target.href) + ' (encodeURIComponent of the normalised URL; &t=<digits> may follow)');
     // a carried host asked for a path it doesn't carry gets its own text: only a refused host reads as core/relay.js relayRefused
     if (!allowed(target)) return reply(403, (Object.hasOwn(TTL, target.hostname) ? 'path not on the relay allowlist: ' : 'host not on the relay allowlist: ') + target.hostname);

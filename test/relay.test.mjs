@@ -119,7 +119,7 @@ test('relay: t= only on camera stills, and only near the current minute', async 
     'https://www.drivebc.ca/api/webcams/', 'https://traveler.modot.org/timconfig/feed/desktop/StreamingCams2.json']) {
     const r = await q(feed, minute()); assert.equal(r.status, 400, feed); assert.match(await r.text(), /only for a camera still/);
   }
-  for (const stale of [minute(-12), minute(12), 9000000001, 29345678, 0]) assert.equal((await q('https://trafficcam.calgary.ca/loc86.jpg', stale)).status, 400, String(stale));
+  for (const stale of [minute(-12), minute(12), 9000000001, 29345678, 0, '0' + minute(), '00' + minute(), '0000' + minute()])   // a padded minute would be one more cache key assert.equal((await q('https://trafficcam.calgary.ca/loc86.jpg', stale)).status, 400, String(stale));
   assert.equal(calls.length, 0, 'none of those reached upstream');
   for (const still of ['https://kamera.atlas.vegvesen.no/api/images/1', 'https://atmsqf.iowadot.gov/snapshots/Public/x.jpg', 'https://trafficcam.calgary.ca/loc86.jpg',
     'https://images.data.gov.sg/api/traffic-images/2026/10/x.jpg', 'https://www.drivebc.ca/images/42.jpg'])
