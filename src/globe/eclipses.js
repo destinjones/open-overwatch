@@ -13,7 +13,7 @@ import { shadowCenter, outline, seenFrom, interp } from '../core/eclipse.js';
 import { jdFromMs, msFromJd } from '../core/time.js';
 
 const KIND = { total: 'Total', annular: 'Annular', partial: 'Partial' };
-const Ecl = { list: null, active: null, ents: [], here: null };
+const Ecl = { list: null, active: null, ents: [], here: null, tok: 0 };   // tok: watch()'s counter (it must start as a number: ++undefined is NaN, and NaN never equals itself)
 const toM = p => new C.Cartesian3(p.x * 1000, p.y * 1000, p.z * 1000);
 const fmtUtc = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const latlon = p => { const c = C.Cartographic.fromCartesian(toM(p)); const la = C.Math.toDegrees(c.latitude), lo = C.Math.toDegrees(c.longitude); return `${Math.abs(la).toFixed(1)}°${la >= 0 ? 'N' : 'S'} ${Math.abs(lo).toFixed(1)}°${lo >= 0 ? 'E' : 'W'}`; };

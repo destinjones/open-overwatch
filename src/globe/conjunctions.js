@@ -5,7 +5,7 @@
 // sets) shows the range closing. Objects that aren't in the loaded groups can't be shown; the list says so.
 import { C, $, esc, fmt, toast } from './env.js';
 import { viewer, orbitLines } from './viewer.js';
-import { L } from './layers.js';
+import { L, syncDock } from './layers.js';
 import { state, hooks } from './state.js';
 import { Follow } from './follow.js';
 import { Sats, SatModels } from './satellites.js';
@@ -26,7 +26,7 @@ export const Conj = {
     catch (e) { this.error = 'The close-approach list is built with the website every 6 hours and isn\'t available here.'; }
   },
   async openList() {
-    const card = $('#card'); state.selected = null;
+    const card = $('#card'); if (hooks.clearSelection) hooks.clearSelection(); else state.selected = null;   // the last selection's orbit line or country outline goes with it
     card.innerHTML = '<button class="x" aria-label="Close">×</button><div class="k" style="--c:#ff6b6b">Close approaches · next 7 days</div><h2>Near misses</h2><p class="note">Loading…</p>';
     card.classList.add('show'); card.querySelector('.x').onclick = () => this.close();
     await this.load();
@@ -42,8 +42,11 @@ export const Conj = {
     const a = Sats.byId.get(r.a.id), b = Sats.byId.get(r.b.id);
     if (!a && !b) { toast('Neither object is in the loaded satellite groups'); return; }
     this.stop(false);
-    for (const s of [a, b]) if (s && !L[s.layer].on) { L[s.layer].on = true; }
+    let turned = false;
+    for (const s of [a, b]) if (s && !L[s.layer].on) { L[s.layer].on = turned = true; }
+    if (turned) { syncDock(); hooks.applyVisibility(); }   // the Layers dock shows what was switched on (as search.js)
     this.active = { r, a, b };
+    Sats.keep = new Set([a, b].filter(Boolean).map(s => s.id));   // SOCRATES looks 7 days ahead; the week rule of time travel would hide them near its end
     Time.setJd(jdFromMs(r.tca - LEAD_MS), 1);
     // both objects as bright markers at their exact SGP4 positions (debris has no model), plus their orbits
     orbitLines.removeAll();
@@ -76,16 +79,20 @@ export const Conj = {
     // only a hidden card goes back to live: a module that took the card may have just set the clock itself (a share link's time, an eclipse)
     if (!first && (!card.classList.contains('show') || !card.querySelector('[data-cj]'))) { this.stop(!card.classList.contains('show')); return; }
     const range = sa?.ok && sb?.ok ? C.Cartesian3.distance(sa.pos, sb.pos) / 1000 : null, dt = x.r.tca - Time.nowMs();
-    const html = `<button class="x" aria-label="Close">×</button><div class="k" data-cj style="--c:#ff6b6b">Close approach · ${dt > 0 ? 'in ' + ago(dt) : ago(dt) + ' ago'}</div>
+    const when = `Close approach · ${dt > 0 ? 'in ' + ago(dt) : ago(dt) + ' ago'}`, apart = range == null ? '— (not loaded)' : km(range);
+    // ten times a second only the two changing texts are rewritten: replacing the whole card would swap the buttons out
+    // from under a press, and a click needs its press and release on the same element
+    if (!first) { const k = card.querySelector('[data-cj]'), d = $('#cjRange'); if (k.textContent !== when) k.textContent = when; if (d && d.textContent !== apart) d.textContent = apart; return; }
+    const html = `<button class="x" aria-label="Close">×</button><div class="k" data-cj style="--c:#ff6b6b">${when}</div>
       <h2>${km(x.r.rangeKm)}</h2><dl>
       <dt>Objects</dt><dd><span style="color:#7dffa6">${esc(x.r.a.name)}</span><br><span style="color:#ff6b6b">${esc(x.r.b.name)}</span></dd>
-      <dt>Apart now</dt><dd>${range == null ? '— (not loaded)' : km(range)}</dd>
+      <dt>Apart now</dt><dd id="cjRange">${apart}</dd>
       <dt>Closest at</dt><dd>${new Date(x.r.tca).toISOString().slice(11, 19)} UTC</dd>
       <dt>Relative speed</dt><dd>${x.r.speedKmS.toFixed(2)} km/s</dd>
       <dt>Max probability</dt><dd>${x.r.maxProb != null ? x.r.maxProb.toExponential(1) : '—'}</dd></dl>
       <p class="note">Range "now" is our own SGP4 from the same public element sets; SOCRATES predicted the minimum.</p>
       <div class="acts"><button class="chipbtn" id="cjBack">All close approaches</button><button class="chipbtn" id="cjNow">Back to live</button></div>`;
-    card.innerHTML = html; if (first) card.classList.add('show');
+    card.innerHTML = html; card.classList.add('show');
     card.querySelector('.x').onclick = () => this.close();
     $('#cjBack').onclick = () => { this.stop(true); this.openList(); };
     $('#cjNow').onclick = () => this.close();
@@ -93,7 +100,7 @@ export const Conj = {
   stop(live = true) {
     clearInterval(this.hud); this.hud = 0;
     for (const e of this.marks) viewer.entities.remove(e); this.marks = [];
-    if (this.active) { Follow.stop(); orbitLines.removeAll(); }
+    if (this.active) { Follow.stop(); orbitLines.removeAll(); Sats.keep = new Set(); }
     this.active = null;
     if (live) Time.goLive();
   },

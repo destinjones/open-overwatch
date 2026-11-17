@@ -28,13 +28,22 @@ export function initNavpad() {
 
   let anim = 0;
   function zoom(factor) {   // factor < 1 zooms in. Eased over a quarter of a second.
+    // following something (or parked on the Moon) the camera sits in that object's frame, a few hundred metres from it:
+    // there the step comes from the distance to the object, not from the height above the Earth
+    const locked = Follow.obj || state.lookingAtMoon;
+    if (locked) {
+      const d = C.Cartesian3.magnitude(camera.position), floor = Follow.obj ? 5 : 2.5e6;
+      return ease(Math.max(0, factor < 1 ? Math.min(d * (1 - factor), d - floor) : Math.min(d * (factor - 1), 6.0e8 - d)), factor);
+    }
     const h = camHeight();
     if (factor < 1 && h < 300) return;
     if (factor > 1 && h > MAX_H) return;
     // the change in height we want, then the distance to move along the view direction to get it (looking obliquely,
     // moving along the view changes the height only by sin(pitch) of it)
     const dh = factor < 1 ? Math.min(h * (1 - factor), h - 200) : Math.min(h * (factor - 1), 6.0e8 - h);
-    const total = dh / Math.max(0.3, Math.abs(Math.sin(camera.pitch)));
+    ease(dh / Math.max(0.3, Math.abs(Math.sin(camera.pitch))), factor);
+  }
+  function ease(total, factor) {
     const t0 = performance.now(); let done = 0; cancelAnimationFrame(anim);
     const tick = now => {
       const u = Math.min(1, (now - t0) / 260), e = 1 - (1 - u) * (1 - u), step = total * e - done; done += step;

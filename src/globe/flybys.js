@@ -23,11 +23,11 @@ export const Flybys = {
     catch (e) { this.error = "The flyby list is built with the website every 6 hours and isn't available here."; }
   },
   async openList() {
-    const card = $('#card'); state.selected = null; this.clearRings();
+    const card = $('#card'); if (hooks.clearSelection) hooks.clearSelection(); else state.selected = null; this.clearRings();   // the last selection's orbit line or country outline goes with it
     card.innerHTML = '<button class="x" aria-label="Close">×</button><div class="k" style="--c:#ffb44d">NASA close-approach data</div><h2>Flybys</h2><p class="note">Loading…</p>'; card.classList.add('show');
     card.querySelector('.x').onclick = () => this.close(); await this.load();
     const now = Date.now(), rows = (this.data?.rows || []).filter(r => r.tca > now - 3600e3).sort((a, b) => a.tca - b.tca);
-    const list = rows.map((r, i) => `<button class="cj" data-i="${i}"><b style="color:#ffb44d">${(r.au * AU_KM / LD_KM).toFixed(1)} LD</b><span>${esc(r.name)}</span><small>${new Date(r.tca).toISOString().slice(5, 16).replace('T', ' ')} UTC · in ${ago(r.tca - now)} · ${nice(sizeOf(r))}</small></button>`).join('');
+    const list = rows.map((r, i) => `<button class="cj" data-i="${i}"><b style="color:#ffb44d">${(r.au * AU_KM / LD_KM).toFixed(1)} LD</b><span>${esc(r.name)}</span><small>${new Date(r.tca).toISOString().slice(5, 16).replace('T', ' ')} UTC · ${r.tca > now ? 'in ' + ago(r.tca - now) : 'passed'} · ${nice(sizeOf(r))}</small></button>`).join('');
     card.innerHTML = `<button class="x" aria-label="Close">×</button><div class="k" style="--c:#ffb44d">Next 60 days · inside 20 lunar distances</div><h2>Flybys</h2>
       ${this.error ? `<p class="note">${esc(this.error)}</p>` : `<p class="note">Asteroids and comets passing Earth. 1 LD = the Moon's distance (384,400 km). Sizes are estimates from brightness. Pick one.</p><div class="cjl">${list || '<p class="note">None listed.</p>'}</div>`}`;
     card.querySelector('.x').onclick = () => this.close();

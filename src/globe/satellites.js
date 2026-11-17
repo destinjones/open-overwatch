@@ -105,17 +105,18 @@ export const Sats = {
   // ---- time travel: the element sets current at the time shown (core/history.js chooses per satellite, from today's copy
   // and the site's daily archive); satellites with nothing within a week of it are hidden rather than drawn somewhere wrong
   history: null, travelKey: null, travelling: false,
+  keep: new Set(),   // ids that stay on today's elements whatever the week rule says (conjunctions.js: a close approach up to 7 days ahead)
   async travel() {
     if (this.travelKey === null || this.travelling) return;
     const ms = Time.nowMs(), near = Math.abs(ms - Date.now()) < DAY_MS / 2;
     const snap = near ? null : nearestSnapshot(await Archive.days(), ms);
-    const key = near ? '' : `${snap ? snap.day : '-'}@${Math.round(ms / (6 * 3600e3))}`;   // the week rule moves with the clock: re-chosen every 6 h of clock time
+    const key = near ? '' : `${snap ? snap.day : '-'}@${Math.round(ms / (6 * 3600e3))}${this.keep.size ? '#' + [...this.keep].join(',') : ''}`;   // the week rule moves with the clock: re-chosen every 6 h of clock time
     if (key === this.travelKey) return;
     this.travelling = true;
     try {
       const arch = snap ? await Archive.map(snap.day) : null;
       const r = near ? null : chooseElements(this.list.map(s => s.today), arch, ms, { covers: !!snap && Math.abs(snap.at - ms) < DAY_MS });
-      const sets = this.list.map((s, i) => (r ? r.sets[i] : [s.today.l1, s.today.l2]));
+      const sets = this.list.map((s, i) => (r ? r.sets[i] || (this.keep.has(s.id) ? [s.today.l1, s.today.l2] : null) : [s.today.l1, s.today.l2]));
       this.list.forEach((s, i) => {
         const set = sets[i]; s.gone = !set;
         if (set && set[0] !== s.l1) { s.l1 = set[0]; s.l2 = set[1]; s.rec = null; s._k = null; stampTle(s, s.l1, s.l1 === s.today.l1 ? s.today.source : 'archive'); }   // models, cards and orbit lines read l1/l2

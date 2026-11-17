@@ -58,7 +58,7 @@ export const Reentry = {
     if (!this.drawn) this.draw();
   },
   async openList(id = null) {
-    const card = $('#card'); state.selected = null; this.sel = null; this.highlight();
+    const card = $('#card'); if (hooks.clearSelection) hooks.clearSelection(); else state.selected = null; this.sel = null; this.highlight();
     const head = '<button class="x" aria-label="Close">×</button><div class="k" style="--c:' + RED + '">Re-entries · next 30 days</div><h2>Falling soon</h2>';
     card.innerHTML = head + '<p class="note">Working out decay for every loaded satellite…</p>';
     card.classList.add('show'); card.querySelector('.x').onclick = () => this.close();
