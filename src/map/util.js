@@ -29,7 +29,7 @@ export const fmt = {
   dist: m => m < 1000 ? m.toFixed(0) + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km',
   ft: m => fmt.n(m / 0.3048) + ' ft',
   date: t => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + 'Z',
-  mins: m => m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${Math.round(m % 60)} min`,
+  mins: m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; },   // whole minutes first: 119.6 is 2 h 0 min, not 1 h 60 min
 };
 // great circles on a sphere: core/geo.js (the globe's and the MCP server's too)
 export { haversine };

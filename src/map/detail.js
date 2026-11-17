@@ -42,7 +42,12 @@ export const Detail = {
     // a rebuild mid-press detaches the pressed button and the tap is lost (the Brief guards the same): again once it is over
     if (this.el.matches(':active')) { clearTimeout(this.retry); this.retry = setTimeout(() => this.render(), 300); return; }
     const o = this.live(), html = `<a class="backlink" href="#" data-do="tab" data-tab-to="brief">← Brief</a>` + r(o) + provBlock(o);   // provBlock: '' for unstamped things
-    if (html !== this.html || !this.el.querySelector('.backlink')) { this.html = html; this.el.innerHTML = html; }   // unchanged: keep the nodes (a photo, a press)
+    if (html !== this.html || !this.el.querySelector('.backlink')) {
+      // the rebuild destroys the focused control: find it again by its place among the card's controls (the Brief does the same)
+      const F = 'a[href],button,select,input,[tabindex]', af = document.activeElement, at = af && af !== this.el && this.el.contains(af) ? [...this.el.querySelectorAll(F)].indexOf(af) : -1, tag = at >= 0 ? af.tagName : '';
+      this.html = html; this.el.innerHTML = html;
+      if (at >= 0) { const n = this.el.querySelectorAll(F)[at]; if (n && n.tagName === tag) n.focus({ preventScroll: true }); }
+    }   // unchanged: keep the nodes (a photo, a press)
   },
   renderers: {},
   head(color, kicker, title, sub, flags = []) { if (!/^[#\w(),.%\s-]+$/.test(String(color))) color = C.ink_faint; // a plain CSS colour only: it goes into a style attribute
@@ -81,7 +86,7 @@ export const Hover = {
     if (!h) { this.hide(); return; }
     if (!this.last) $('#map').classList.add('hit');
     this.last = h;
-    const kindName = { air: 'Aircraft', sat: 'Satellite', ship: 'Vessel', balloon: 'Balloon', cam: 'Camera', quake: 'Quake', event: 'Event', gdacs: 'Alert', news: 'News', storm: 'Storm', fire: 'Fire', landing: 'Landing station', osm: 'OSM', cluster: 'Ships', bike: 'Bike share', transit: 'Transit', hotspot: 'Fire', fireperim: 'Wildfire', shape: 'Drawing', airport: 'Airport' }[h.kind] || h.kind;
+    const kindName = { air: 'Aircraft', sat: 'Satellite', ship: 'Vessel', balloon: 'Balloon', cam: 'Camera', quake: 'Quake', event: 'Event', gdacs: 'Alert', news: 'News', storm: 'Storm', fire: 'Fire', landing: 'Landing station', osm: 'OSM', cluster: 'Ships', bike: 'Bike share', transit: 'Transit', hotspot: 'Fire', fireperim: 'Wildfire', shape: 'Drawing', airport: 'Airport', alpr: 'Plate reader', milarea: 'Military area', buoy: 'Buoy', dart: 'Tsunami buoy', tide: 'Tide gauge', airq: 'Air quality', reentry: 'Re-entry' }[h.kind] || h.kind;
     const html = `<span class="k">${esc(kindName)}</span>${esc(tipOf(h))}`;
     if (html !== this.key) { this.key = html; this.el.innerHTML = html; this.el.style.display = 'block'; this.w = this.el.offsetWidth; this.h = this.el.offsetHeight; }   // measured only when the text changes
     const g = this.geom(); let x = g.x + e.containerPoint.x + 14, y = g.y + e.containerPoint.y + 14;

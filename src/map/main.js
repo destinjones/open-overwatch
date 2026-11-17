@@ -94,6 +94,9 @@ if (Locate.pos && Date.now() - Locate.pos.t < 24 * 3600e3) setTimeout(() => Brie
 document.addEventListener('keydown', e => {
   const t = e.target; if (t && t.matches && t.matches('input,textarea,select')) { if (e.key === 'Escape') t.blur(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase();
+  // a modal is up: the splash (the app is inert), a layer's warning or the hints card take no shortcuts; the welcome card only its own (Escape, 1-5)
+  if ($('#app').inert || document.querySelector('.guard-back, #ooHints:not(.out)')) return;
+  if (!$('#welcome').hidden && e.key !== 'Escape' && !/^[1-5]$/.test(k)) return;
   if (e.key === 'Escape') { Detail.clear(); map.closePopup(); Welcome.hide(); Fun.issFollow = false; Fun.issPending = 0; Locate.picking = false; } else if (e.key === '/') { e.preventDefault(); $('#q').focus(); } else if (k === 'l') { $('#rail').classList.toggle('hidden'); setTimeout(() => map.invalidateSize(), 50); } else if (k === 'p') { $('#btnPause').click(); }
   else if (k === 'm') Fun.surprise(); else if (k === 'i') Fun.followIss(); else if (k === 's') Sound.toggle(); else if (k === 'a') Music.toggle(); else if (k === 'n') { const ks = Object.keys(Synth.SETS); Music.setSet(ks[(ks.indexOf(Music.set) + 1) % ks.length]); if (!Music.playing) Music.start(); toast('Audio: ' + Music.label()); } else if (/^[1-5]$/.test(k)) { Welcome.hide(); Presets.apply(PRESETS[+k - 1].id); }
 });

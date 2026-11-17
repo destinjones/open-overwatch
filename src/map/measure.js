@@ -152,8 +152,9 @@ export const Measure = {
   async road(sh) {
     sh.road = 'asking'; this.paint();
     const [a, b] = sh.coords.map(([lon, lat]) => ({ lat, lon }));
-    try { const r = await fetchRoute(a, b, 'drive'); sh.road = { coords: r.coords, distance: r.distance, duration: r.duration }; }
-    catch (e) { sh.road = null; toast(e.noRoute ? 'No road between those two points' : 'The route service did not answer: ' + e.message); }
+    const asked = JSON.stringify(sh.coords), stale = () => sh.road !== 'asking' || JSON.stringify(sh.coords) !== asked;   // undone or redrawn while asking: the answer is for other points
+    try { const r = await fetchRoute(a, b, 'drive'); if (stale()) return; sh.road = { coords: r.coords, distance: r.distance, duration: r.duration }; }
+    catch (e) { if (stale()) return; sh.road = null; toast(e.noRoute ? 'No road between those two points' : 'The route service did not answer: ' + e.message); }
     if (this.shapes.includes(sh)) { draw(sh); this.paint(); }
   },
   undo() {
@@ -179,7 +180,9 @@ export const Measure = {
   /** A link's drawing back on the map (decodeDrawing's output: already checked). */
   async importShapes(list) {
     for (const s of list) {
-      if (s.kind === 'outline') { await this.outline(s.iso).catch(() => null); continue; }
+      // the same link opened twice (a hashchange in this tab): a shape already on the map is not drawn again
+      if (s.kind === 'outline') { if (!this.shapes.some(x => x.kind === 'outline' && x.iso === s.iso)) await this.outline(s.iso).catch(() => null); continue; }
+      const key = JSON.stringify(s.coords); if (this.shapes.some(x => x.kind === s.kind && x.done && (x.custom ? x.name : '') === (s.name || '') && JSON.stringify(x.coords) === key)) continue;
       const sh = newShape(s.kind, s.name); if (s.name) sh.custom = true; sh.coords = s.coords.map(c => [c[0], c[1]]); sh.done = true; this.shapes.push(sh); draw(sh);
       if (s.road) this.road(sh);
     }
@@ -256,6 +259,7 @@ const Ctl = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
 new Ctl().addTo(map);
 document.addEventListener('keydown', e => {
   const t = e.target; if (t && t.matches && t.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($('#app').inert || !$('#welcome').hidden || document.querySelector('.guard-back, #ooHints:not(.out)')) return;   // under a modal (splash, welcome, a warning, the hints): no shortcuts
   if (e.key === 'r' || e.key === 'R') { Measure.toggle(); return; }
   if (!Measure.tool) return;
   if (e.key === 'Enter') { e.preventDefault(); Measure.finish(); }

@@ -88,7 +88,7 @@ export const Radio = { // directory: radio-browser.info (community-maintained, o
   async list(tag) {
     if (this.cache[tag] && Date.now() - this.cache[tag].t < 3600e3) return this.cache[tag].list;
     try {
-      const { value: list } = await firstMirror(async host => (await Net.json(radioTagUrl(host, tag), { timeout: 12000 }) || []).filter(x => isHttp(x.url_resolved || x.url)).map(x => ({ id: x.stationuuid, name: Radio.tidy(x.name), url: x.url_resolved || x.url, codec: x.codec, bitrate: x.bitrate, country: x.countrycode, homepage: x.homepage, tags: (x.tags || '').split(',').slice(0, 4).join(', ') })));
+      const { value: list } = await firstMirror(async host => (await Net.json(radioTagUrl(host, tag), { timeout: 12000 }) || []).filter(x => /^https:/i.test(x.url_resolved || x.url)).map(x => ({ id: x.stationuuid, name: Radio.tidy(x.name), url: x.url_resolved || x.url, codec: x.codec, bitrate: Math.round(Number(x.bitrate)) || 0 /* a number, whatever the directory sends: it goes into the list's HTML */, country: x.countrycode, homepage: x.homepage, tags: (x.tags || '').split(',').slice(0, 4).join(', ') })));
       this.cache[tag] = { t: Date.now(), list }; return list;
     } catch (err) { throw new Error(`radio directory unreachable (tried ${RADIO_HOSTS.join(', ')}.api.radio-browser.info${err && !/CORS|offline/.test(err.message) ? ': ' + err.message : ''})`); } // a dead host looks like a CORS error to the browser
   },

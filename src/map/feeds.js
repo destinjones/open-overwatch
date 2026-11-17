@@ -495,6 +495,8 @@ export const AisWs = { ws: null, timer: null, opened: false,
     this.ws.send(JSON.stringify({ APIKey: late.Keys.get('aisstream'), BoundingBoxes: [[[s, w], [n, e]]], FilterMessageTypes: ['PositionReport'] })); },
   close() { clearTimeout(this.timer); if (this.ws) { this.ws.onclose = null; try { this.ws.close(); } catch (e) { } this.ws = null; } },
 };
+// Pause stops the socket too (it would stream and reconnect on its own); Resume opens it again. Registered after engine.js's own handler, so Feeds.paused is already the new state.
+$('#btnPause').addEventListener('click', () => { if (Feeds.paused) AisWs.close(); else if (lyShipsWs.on) AisWs.connect(); });
 lyShipsWs.enable = () => AisWs.connect(); lyShipsWs.disable = () => { AisWs.close(); for (const k of [...Dyn.ships.keys()]) if (k.startsWith('ws')) Dyn.ships.delete(k); lyShipsWs.feed.count = 0; };
 feed(lyShipsWs, { interval: 30, fetch: async () => { if (!aisstreamSocketUrl(location)) throw Object.assign(new Error(aisNeeds()), { notCarried: true });   // stops for the visit (engine.js runFeed)
   if (!AisWs.ws || AisWs.ws.readyState > 1) AisWs.connect(); const now = Date.now(); for (const [k, s] of Dyn.ships) if (k.startsWith('ws') && now - s.ts > 900e3) Dyn.ships.delete(k); lyShipsWs.feed.count = [...Dyn.ships.keys()].filter(k => k.startsWith('ws')).length; if (!late.Keys.get('aisstream')) throw new Error('no aisstream.io key (Setup tab)'); } });

@@ -4,7 +4,7 @@
 // core/transitfeeds.js, core/transit.js); this file only places them on the 2D map's canvas.
 import { C, esc, fmt, Log, Net, toast } from './util.js';
 import { map } from './mapview.js';
-import { Exports, Layers, Movers, Points, feed, requestDraw } from './engine.js';
+import { Exports, Feeds, Layers, Movers, Points, feed, requestDraw } from './engine.js';
 import { Detail } from './detail.js';
 import { parseNetworks, parseStations, networksNear, CITYBIKES_API, BIKE_STATES, bikeLook, checkedAgo, bikeTip } from '../core/bikes.js';
 import { TRANSIT_MODES, TRANSIT_AREAS, transitSources, sourcesAt, startSource, stopSource, createFleet, transitTip, transitRows } from '../core/transitfeeds.js';
@@ -72,10 +72,10 @@ ${Detail.kv(transitRows(v, fleet.age(v)))}
 };
 function transitView() { const c = map.getCenter(); return { lat: c.lat, lon: wrapLon(c.lng), height: zoomToHeight(map.getZoom(), c.lat) }; }
 function evaluate() {
-  const v = transitView(), want = lyTransit.on && !document.hidden && map.getZoom() >= 9 ? sourcesAt(v.lat, v.lon) : new Set();
+  const v = transitView(), want = lyTransit.on && !Feeds.paused && !document.hidden && map.getZoom() >= 9 ? sourcesAt(v.lat, v.lon) : new Set();
   for (const s of Object.values(SOURCES)) {
     if (want.has(s.id)) startSource(s, { view: transitView, onFixes: fixes => { fleet.ingest(s, fixes, !!s.every); requestDraw(); }, onError: e => Log.warn(`Transit ${s.name}: ${e.message}`) });
-    else if (stopSource(s)) fleet.dropSource(s);
+    else if (stopSource(s) && !Feeds.paused) fleet.dropSource(s);   // Pause stops the requests and keeps what is drawn (as the other layers do)
   }
 }
 setInterval(() => { if (lyTransit.on) { evaluate(); fleet.prune(); } }, 1000);

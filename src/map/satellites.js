@@ -108,7 +108,7 @@ export const Sats = {
     if (m.type === 'loaded') { this.ids = m.ids; this.ready = true; this.prop(true); }
     else if (m.type === 'pos') {
       const ids = this.ids || []; let n = 0;
-      for (let i = 0; i < ids.length; i++) { const o = this.byId.get(ids[i]); if (!o) continue; const la = m.pos[i * 4]; if (isNaN(la)) { o.lat = null; continue; } o.lat = la; o.lon = m.pos[i * 4 + 1]; o.alt = m.pos[i * 4 + 2]; o.vel = m.pos[i * 4 + 3]; n++; }
+      for (let i = 0; i < ids.length; i++) { const o = this.byId.get(ids[i]); if (!o) continue; const la = m.pos[i * 4]; if (isNaN(la)) { o.lat = null; o.noPos = true; continue; } o.noPos = false; o.lat = la; o.lon = m.pos[i * 4 + 1]; o.alt = m.pos[i * 4 + 2]; o.vel = m.pos[i * 4 + 3]; n++; }
       this.propBusy = false; this.lastPropMs = Date.now() - m.t; $('#chipSat b').textContent = fmt.n(n); requestDraw();
       this.syncTrack();
     }
@@ -163,7 +163,7 @@ Detail.renderers.sat = o => {
   const rows = [
     ['NORAD ID', o.id], ['Intl. designator', o.intl], ['Altitude', o.alt != null ? `${fmt.n(o.alt)} km` : null], ['Speed', o.vel ? `${o.vel.toFixed(2)} km/s` : null],
     ['Inclination', isFinite(o.inc) ? `${o.inc.toFixed(2)}°` : null], ['Period', o.period ? `${o.period.toFixed(1)} min` : null], ['Eccentricity', isFinite(o.ecc) ? o.ecc.toFixed(4) : null],
-    ['Sub-point', o.lat != null ? fmt.ll(o.lat, o.lon) : 'propagating…'], ['Footprint', o.alt ? `${fmt.n(2 * 6371 * Math.acos(6371 / (6371 + o.alt)))} km wide` : null],
+    ['Sub-point', o.lat != null ? fmt.ll(o.lat, o.lon) : o.noPos ? 'no position: its elements no longer propagate (decayed?)' : 'propagating…'], ['Footprint', o.alt ? `${fmt.n(2 * 6371 * Math.acos(6371 / (6371 + o.alt)))} km wide` : null],
     ['TLE epoch', o.epoch ? `20${o.epoch.slice(0, 2)} day ${(+o.epoch.slice(2)).toFixed(2)}` : null], ['Sunlit sub-point', o.lat != null ? (sunElevation(o.lat, o.lon, Date.now()) > 0 ? 'day side' : 'night side') : null],
   ];
   const links = [
@@ -172,7 +172,7 @@ Detail.renderers.sat = o => {
     { text: 'Heavens-Above', url: `https://www.heavens-above.com/satinfo.aspx?satid=${o.id}` },
   ];
   return `<div class="det">${Detail.head(C.sat, 'Satellite · CelesTrak GP data', o.name, '', flags)}${Detail.kv(rows)}
-  <div class="actions"><button class="btn small" data-do="fly" data-lat="${num(o.lat)}" data-lon="${num(o.lon)}" data-z="3">Center</button><button class="btn small" data-do="sat-track" data-id="${num(o.id)}">Ground track</button><button class="btn small" data-do="clear-track">Clear track</button></div>
+  <div class="actions">${o.lat != null ? `<button class="btn small" data-do="fly" data-lat="${num(o.lat)}" data-lon="${num(o.lon)}" data-z="3">Center</button>` : ''}<button class="btn small" data-do="sat-track" data-id="${num(o.id)}">Ground track</button><button class="btn small" data-do="clear-track">Clear track</button></div>
   <hr class="sep">${Detail.links(links)}</div>`;
 };
 export const lySats = Layers.add({

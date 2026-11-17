@@ -56,7 +56,8 @@ export const Glyphs = L.Layer.extend({
   _moving() { const gap = moveRedrawGap(this.drawMs); if (!gap) { requestDraw(); return; } if (this._moveT) return; this._moveT = setTimeout(() => { this._moveT = 0; requestDraw(); }, gap); },
   _reset() {
     const m = this._map, size = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1), c = this._canvas;
-    if (c.width !== size.x * dpr || c.height !== size.y * dpr) { c.width = size.x * dpr; c.height = size.y * dpr; c.style.width = size.x + 'px'; c.style.height = size.y + 'px'; } // reallocate only on a real size change
+    const w = Math.round(size.x * dpr), h = Math.round(size.y * dpr);   // whole pixels: canvas.width is an integer, so a fractional product (dpr 1.25, 1.5) never compared equal
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = size.x + 'px'; c.style.height = size.y + 'px'; } // reallocate only on a real size change
     c.style.display = ''; this._dpr = dpr; requestDraw();   // moveend + zoomend + viewreset arrive together: one draw, in the next frame
   },
   // the cursor inside a glyph beats being near one; among glyphs it is inside, the closest centre wins (ties go to the
