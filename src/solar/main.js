@@ -66,7 +66,7 @@ const sunView = new THREE.Vector3();   // the Sun in view space: every lit shade
 const sky = createSky(scene);
 const planets = createPlanets({ scene, sunView, renderer });
 const moons = createMoons({ scene, sunView, renderer });
-const small = createSmallBodies({ scene, renderer, focus: () => nav.focus });
+const small = createSmallBodies({ scene, renderer, sunView, focus: () => nav.focus });
 const craft = createSpacecraft({ scene });
 const comets = createComets({ scene, focus: () => nav.focus });
 const deep = createDeepSpace({ scene, camera, renderer });
@@ -90,13 +90,14 @@ const nav = {
   release() { if (this.free) return; this.free = true; this.fly = null; controls.minDistance = 1e-6; cardAsk++; ui.showCard(null); this.focus?.onFocus?.(false); find?.syncHash(); },
   focusOn(b, dist = null, dur = FLIGHT.focus, card = true, dir = null) {   // dir: turn the view to look from there (unit vector, target -> camera)
     if (!b) return;
-    this.free = false;
+    const wasFree = this.free; this.free = false;
     const sys = b.exo && exo.X.systems.find(s => s.host === b.host);
-    const d1 = dist ?? (b.exo ? (sys ? exo.viewDistance(sys) : 0.25) : Math.max(b.radius * 4, b.kind === 'planet' ? b.radius * 3.2 : b.parent ? b.radius * 5 : 0.002));
+    const d1 = dist ?? b.viewDist ?? (b.exo ? (sys ? exo.viewDistance(sys) : 0.25) : Math.max(b.radius * 4, b.kind === 'planet' ? b.radius * 3.2 : b.parent ? b.radius * 5 : 0.002));
     if (b.exo) exo.load().catch(() => {});
     this.fly = newFly(d1, dur, dir);
     if (this.focus !== b) { this.focus?.onFocus?.(false); b.onFocus?.(true); }
-    this.focus = b; controls.minDistance = Math.max(b.radius * 1.15, 1e-7);
+    else if (wasFree) b.onFocus?.(true);   // let go of and picked again: release() told it it was no longer the focus
+    this.focus = b; controls.minDistance = Math.max(b.minDist ?? b.radius * 1.15, 1e-7);   // minDist: an eclipse rides the Earth or Moon and stops above its surface
     // the card (its sky position, timeline, figures) is built in the next frame, not in the one the flight starts in
     if (!card) { cardAsk++; ui.showCard(null); }
     else { const n = ++cardAsk; requestAnimationFrame(() => { if (n === cardAsk && this.focus === b && !this.free) ui.showCard(b); }); }
@@ -104,6 +105,8 @@ const nav = {
   },
   flyDist(d, dur = 2) { this.fly = newFly(d, dur); },
   frame() {
+    // the focus was removed (a picked asteroid or comet replaced by another, a planetary system unbuilt): let go, not ride a dead point
+    if (!this.free && byKey[this.focus.key] !== this.focus) this.release();
     const p = this.focus.pos, f = this.fly;
     if (this.free && !f) return;
     if (f) {
@@ -140,8 +143,9 @@ let lastT = performance.now();
 const view = { camera, camSun: 1, camFocus: 1, fade: (a, b, x, unit) => unit === 'ly' ? smoothLog(a * LY_AU, b * LY_AU, x) : smoothLog(a, b, x) };
 function update(jd) {
   planets.update(jd); small.update(jd);
-  for (const b of bodies) if (b.update && b.key !== 'moon') b.update(jd);
+  for (const b of bodies) if (b.update && b.key !== 'moon' && !b.event) b.update(jd);
   byKey.moon.update(jd);                                      // after Earth
+  for (const b of bodies) if (b.event) b.update(jd);          // eclipses and occultations sit on the Earth or the Moon: after both, or they trail by a step
   moons.update(jd);                                           // after their planets (Pluto included)
 }
 // the render loop can pause: inside the globe page this view sleeps while the globe is showing

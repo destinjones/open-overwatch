@@ -112,6 +112,7 @@ export function createEclipses({ scene, nav, clock, story }) {
       fact: e.type === 'solar' ? 'The Moon passes between the Sun and Earth and its shadow sweeps across the ground. Watch the dark spot cross the globe, and the shadow cones in space.'
         : e.type === 'lunar' ? 'Earth passes between the Sun and the Moon. Inside Earth\'s umbra the Moon turns red: the only sunlight reaching it is bent through our atmosphere, every sunrise and sunset on Earth at once.'
           : `The Moon passes in front of ${e.name}. Wherever the Moon's "shadow" from ${e.kind === 'star' ? 'the star' : 'the planet'} (the yellow tube) crosses Earth, people see it disappear behind the Moon's edge and reappear up to an hour later.`,
+      get minDist() { return (byKey[at]?.radius || 0) * 1.15; },   // the zoom stops above the globe it rides (its own radius is 0)
       update() { const p = byKey[at]?.pos; if (p) b.pos.copy(p); },
       info() {
         const jd = clock.jd, rows = [['When', hhmm(e.jd) + ' UTC · ' + relativeTime(e.jd - jd)], ['What', w.detail], ['Seen from', w.where]];

@@ -12,7 +12,8 @@ import { decodeSolarView } from '../core/solarlink.js';
 import { TRACKS, trackOrbit } from '../core/whereis.js';
 import { trackPosition } from '../core/craft.js';
 import { formatUtc } from '../core/time.js';
-import { LOGDEPTH_V, LOGDEPTH_F, PHONE, rebasedLine, refill, rebase } from './util.js';
+import { LOGDEPTH_V, LOGDEPTH_F, PHONE, rebasedLine, refill, rebase, flatTexture } from './util.js';
+import { globeMaterial } from './planets.js';
 import { chunkRanges } from '../core/motion.js';
 import { addBody, removeBody, byKey, bodies, layer, layerOn, onLayers } from './world.js';
 
@@ -61,7 +62,7 @@ const FRAG = LOGDEPTH_F + `uniform float uFade; varying vec3 vC;
 const UPLOAD_CHUNK = 131072;   // points per GPU upload (2 MB): one chunk a frame
 const LEAVE_EARTH = 1.5;   // AU from the Sun: the camera is on its way out, so the big asteroid file is worth fetching
 
-export function createSmallBodies({ scene, renderer, focus: focusOf = () => null }) {
+export function createSmallBodies({ scene, renderer, sunView, focus: focusOf = () => null }) {
   // defer 'near': hold the big file back until the camera first leaves Earth's neighbourhood (frame) or the search box
   // is used (main.js); inside the globe main.js sets defer(true) until the view is entered
   const S = { epoch: DEFAULT_EPOCH, made: '', named: [], comets: [], files: [], fileList: [], records: new Map(), points: [], cometPoints: null, loadingAll: false, full: !PHONE, defer: 'near' };
@@ -81,7 +82,7 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
   // (nothing copied); its stand-in position is 1 byte a point, not 12 (the shader never reads it: it only sizes the draw
   // call), and its bounding sphere is fixed, or three.js walks every point to compute one on the first draw.
   const uploads = [];
-  function pointsFor(buffer) {
+  function pointsFor(buffer, mat = material) {
     const v = viewSmallBodies(buffer), group = new THREE.Group(), u16 = arr => new THREE.BufferAttribute(arr, 1, true);
     const chunk = ([i0, i1]) => () => {
       const g = new THREE.BufferGeometry(), sub = arr => arr.subarray(i0, i1);
@@ -90,7 +91,7 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
       g.setAttribute('e', u16(sub(v.e))); g.setAttribute('inc', u16(sub(v.i))); g.setAttribute('node', u16(sub(v.node))); g.setAttribute('peri', u16(sub(v.peri))); g.setAttribute('m0', u16(sub(v.M0)));
       g.setAttribute('cls', new THREE.BufferAttribute(sub(v.cls), 1));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-      const p = new THREE.Points(g, material); p.frustumCulled = false; group.add(p);
+      const p = new THREE.Points(g, mat); p.frustumCulled = false; group.add(p);
     };
     const parts = chunkRanges(v.N, UPLOAD_CHUNK).map(chunk);
     parts.shift()?.();   // the first now: the layer is never empty once its file is in
@@ -149,9 +150,11 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
       const hit = S.named.find(n => n[2] === label); if (!hit) continue;
       const el = elementsOf(hit[0], hit[1]); if (!el) continue;
       const R = rkm * KM_AU, group = new THREE.Group(); scene.add(group);
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshLambertMaterial({ color })); mesh.scale.setScalar(R); group.add(mesh);
+      // lit by the Sun like every other globe here (the scene has no three.js lights: a Lambert material drew these black)
+      const mat = globeMaterial(sunView, {}); mat.uniforms.map.value = flatTexture(color);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); mesh.scale.setScalar(R); group.add(mesh);
       const orbit = orbitLine(el, color, 0.25);
-      const b = addBody({ key: name.toLowerCase(), name, kind: rkm > 400 ? 'dwarf planet' : 'asteroid', color, radius: R, pos: new THREE.Vector3(), group, el, fact, small: true, layer: 'dwarfs', orbit,
+      const b = addBody({ key: name.toLowerCase(), name, kind: rkm > 400 ? 'dwarf planet' : 'asteroid', color, radius: R, viewDist: Math.max(R * 30, 2e-7), pos: new THREE.Vector3(), group, el, fact, small: true, layer: 'dwarfs', orbit,
         update(jd) { positionAt(el, jd, b.pos); group.position.copy(b.pos); },
         info: () => [['Distance from Sun', distance(b.pos.length())], ['From Earth', distance(b.pos.distanceTo(byKey.earth.pos))], ['Year', period(periodDays(el.a))],
           ['Radius', rkm < 10 ? rkm + ' km' : Math.round(rkm).toLocaleString('en-US') + ' km'], ['Orbit', 'a ' + el.a.toFixed(2) + ' AU · e ' + el.e.toFixed(3)]] });
@@ -167,7 +170,9 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
   function addComets() {   // every closed-orbit comet as a point; the ones with names, comae and tails are comets.js
     const elliptic = [];
     for (const row of S.comets) { const el = cometElements(row, S.epoch); if (el) elliptic.push(el); }
-    S.cometPoints = pointsFor(packSmallBodies(elliptic, 6)).points;
+    // the same shader and uniforms, but its own class switches: packed as class 6, they went out with the asteroid class "Other"
+    const cometMaterial = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uShow: { value: CLASS_STYLE.map(() => 1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    S.cometPoints = pointsFor(packSmallBodies(elliptic, 6), cometMaterial).points;
   }
 
   // a picked or searched asteroid becomes a temporary body with its orbit drawn
@@ -180,8 +185,9 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
       whenElements(n).then(ok => {
         if (S.pendingNamed !== ask) return;   // asked for another since
         S.pendingNamed = null;
-        const b = ok && elementsOf(file, idx) ? asteroidBody(n) : null;
-        if (b) { if (focusOf() === ask.focus) onNamed(b); } else onNamedFailed(n);
+        if (!(ok && elementsOf(file, idx))) { onNamedFailed(n); return; }
+        // the view moved on: not made at all (making it removes the last picked asteroid, which the view may now be riding)
+        if (focusOf() === ask.focus) { const b = asteroidBody(n); if (b) onNamed(b); }
       });
       return null;
     }
@@ -201,7 +207,7 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
         ...(b.track?.closest ? [['Closest to Earth', formatUtc(b.track.closest.jd).slice(0, 10) + ' · ' + Math.round(b.track.closest.km).toLocaleString('en-US') + ' km from its centre']] : []),
         ...(b.note ? [['Past its track', b.note]] : [])] });
     if (TRACKS[label]) fetchAsset(TRACKS[label], 'json').then(t => { b.track = t; }, e => console.warn(label, e));
-    refill(picked, fillOrbit(el, 720)); picked.userData.body = key; picked.visible = true;
+    refill(picked, fillOrbit(el, 720)); picked.userData.body = key; picked.visible = layerOn('asteroids');
     return b;
   }
   function pickAsteroid(x, y, jd, screenOf) {
@@ -217,6 +223,7 @@ export function createSmallBodies({ scene, renderer, focus: focusOf = () => null
   onLayers(() => {
     S.files.forEach((f, i) => { if (f) f.points.visible = layerOn('asteroids') && (i === 0 || S.full); });
     if (S.cometPoints) S.cometPoints.visible = layerOn('comets');
+    picked.visible = layerOn('asteroids') && !!byKey[picked.userData.body];   // the picked asteroid's orbit goes with its layer
     CLASSES.forEach((_, i) => { uniforms.uShow.value[i] = layerOn('cls' + i) ? 1 : 0; });
     for (const b of bodies) {
       if (b.layer === 'dwarfs') { b.group.visible = layerOn(b.layer); if (b.orbit) b.orbit.visible = layerOn(b.layer); }

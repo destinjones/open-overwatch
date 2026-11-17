@@ -168,6 +168,7 @@ export function createFind({ nav, story, small, comets, exo, clock, camera, cont
   async function applyHash(hash) {
     const v = decodeSolarView(hash); if (!v) return false;
     if (v.jd != null) { clock.setJd(v.jd); clock.setRate(v.rate ?? 0); }
+    else if (!clock.live) clock.goLive();   // no t = a live view (core/solarlink.js): a link pasted into a page whose clock was moved
     const seq = ++linkSeq, f0 = nav.focus, free0 = nav.free; kept = null;
     linkWaits++;
     try {

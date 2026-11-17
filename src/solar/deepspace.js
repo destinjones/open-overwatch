@@ -89,7 +89,9 @@ export function createDeepSpace({ scene, camera, renderer }) {
   bubble.visible = false; scene.add(bubble);
   const bubbleBody = addBody({ key: 'radio', name: 'Our radio bubble', kind: 'radio bubble', color: '#7dffa6', radius: 0, pos: new THREE.Vector3(), fixed: true, bubble: true, layer: 'radio',
     fact: 'Everything we have broadcast since the first radio stations of the 1920s is still travelling outward at the speed of light. Stars inside this sphere (tinted green) could have received it by now; the rest of the galaxy has no idea we are here.',
-    info: () => { const r = simYear - RADIO_YEAR; return [['Radius', `${Math.round(r)} light-years`], ['Started', `${RADIO_YEAR} (first commercial radio broadcasts)`], ['Share of the Milky Way', `${(r * 2 / 100000 * 100).toFixed(2)}% of its width`]]; } });
+    get viewDist() { return Math.max(1, simYear - RADIO_YEAR) * 3 * LY_AU; },   // seen whole, from outside
+    info: () => { const r = Math.max(0, simYear - RADIO_YEAR);   // before 1920 there is no bubble (the clock goes back to 1800)
+      return [['Radius', r > 0 ? `${Math.round(r)} light-years` : 'none yet: nothing has been broadcast'], [r > 0 ? 'Started' : 'Starts', `${RADIO_YEAR} (first commercial radio broadcasts)`], ['Share of the Milky Way', `${(r * 2 / 100000 * 100).toFixed(2)}% of its width`]]; } });
   const lightLeft = ly => {
     if (ly < 1.5) return Math.round(ly * 365.25) + ' days ago';
     const year = new Date().getUTCFullYear() - Math.round(ly);
@@ -105,9 +107,9 @@ export function createDeepSpace({ scene, camera, renderer }) {
   // image: centre = galactic centre, the Sun straight below it, longitude 90 deg to the left (seen from the north galactic pole)
   milky.position.copy(GC); milky.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(toVector3(GALACTIC.y).negate(), toVector3(GALACTIC.x), toVector3(GALACTIC.z)));
   scene.add(milky);
-  addBody({ key: 'here', name: 'You are here · the Sun', kind: 'star', color: '#7dffa6', radius: 0, pos: ORIGIN, fixed: true, big: true, here: true,
+  addBody({ key: 'here', name: 'You are here · the Sun', kind: 'star', color: '#7dffa6', radius: 0, viewDist: 0.0186, minDist: 0.00535, pos: ORIGIN, fixed: true, big: true, here: true,   // 4 solar radii, as for the Sun itself
     info: () => [['Distance to galactic centre', '26,000 light-years'], ['Speed round the galaxy', 'about 230 km/s']] });
-  addBody({ key: 'gc', name: 'Galactic centre', kind: 'galaxy core', color: '#ffe0a8', radius: 0, pos: GC, fixed: true, far: true, layer: 'galaxy',
+  addBody({ key: 'gc', name: 'Galactic centre', kind: 'galaxy core', color: '#ffe0a8', radius: 0, viewDist: 1.7e5 * LY_AU, pos: GC, fixed: true, far: true, layer: 'galaxy',
     info: () => [['Distance', '26,000 light-years'], ['What', 'Sagittarius A*, a black hole of 4 million Suns'], ['Our orbit', 'about 230 million years per lap']] });
 
   // ---- the Local Group (the spirals reuse the Milky Way artwork; the Magellanic Clouds are soft glows)
@@ -121,7 +123,8 @@ export function createDeepSpace({ scene, camera, renderer }) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size * (spiral ? 1 : 0.7)), mat);
     mesh.position.copy(p); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(major, new THREE.Vector3().crossVectors(normal, major).normalize(), normal));
     scene.add(mesh); galaxies.push(mesh); if (spiral) milkyUsers.push(mat);
-    addBody({ key, name, kind: 'galaxy', color: '#cdd8ff', radius: 0, pos: p, fixed: true, far: true, fact, layer: 'galaxy',
+    addBody({ key, name, kind: 'galaxy', color: '#cdd8ff', radius: 0, viewDist: size * 1.6, pos: p,   // the whole galaxy in view, not a point inside its image
+      fixed: true, far: true, fact, layer: 'galaxy',
       info: () => [['Distance', dMly < 1 ? Math.round(dMly * 1e3) + ',000 light-years' : dMly.toFixed(2) + ' million light-years'], ['Size', Math.round(diaKly) + ',000 light-years across'],
         ['Light left it', dMly < 1 ? Math.round(dMly * 1e3) + ',000 years ago' : dMly.toFixed(1) + ' million years ago']] });
   }

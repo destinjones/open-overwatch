@@ -79,7 +79,7 @@ export function createCosmicWeb({ scene, renderer }) {
       const med = a => a.sort((p, q) => p - q)[a.length >> 1];
       const p = xs.length >= 5 ? new THREE.Vector3(med(xs), med(ys), med(zs)) : dir.multiplyScalar(dMpc * MPC_AU);
       const mly = p.length() / MLY;
-      C.labels.push(addBody({ key: 'web:' + name, name, kind: 'galaxy cluster', color: '#ffd9a8', radius: 0, pos: p, fixed: true, web: true, layer: 'galaxy', fact,
+      C.labels.push(addBody({ key: 'web:' + name, name, kind: 'galaxy cluster', color: '#ffd9a8', radius: 0, viewDist: 3e7 * LY_AU, pos: p, fixed: true, web: true, layer: 'galaxy', fact,
         info: () => [['Distance', `about ${Math.round(mly / 10) * 10} million light-years`], ['Light left it', `about ${Math.round(mly)} million years ago`],
           ['Galaxies here in this catalogue', String(xs.length)], ['Distance from', 'redshift (Hubble law)']] }));
     }

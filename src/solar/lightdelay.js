@@ -27,8 +27,9 @@ export function createLightDelay({ scene, nav }) {
 
   return {
     frame({ jd }) {
-      const f = nav.focus, E = byKey.earth;
-      const on = layerOn('lightdelay') && f && f !== E && f !== ghost && f.posAt && E && jd != null;
+      // the ghost itself focused (its label clicked): it stays, for the body it belongs to, and its card has its figures
+      const f = nav.focus === ghost ? state.body : nav.focus, E = byKey.earth;
+      const on = layerOn('lightdelay') && f && f !== E && f.posAt && E && jd != null;
       if (on) {
         const tau = f.pos.distanceTo(E.pos) / C_AU_DAY;   // days
         f.posAt(jd - tau, at); const moved = at.distanceTo(f.pos);
