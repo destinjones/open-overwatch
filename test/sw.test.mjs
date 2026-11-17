@@ -375,3 +375,33 @@ test('the offline page works at any depth: a <base> at the site root, its emblem
   const pages = /const PAGES = (\[[^\]]*\])/.exec(SRC)[1], views = /const views = (\[[\s\S]*?\]\]);/.exec(html)[1];
   for (const p of eval(pages)) assert.ok(views.includes(`['${p}'`), `offline.html lists ${p}`);
 });
+
+test('tiles and libraries whose Date header a CORS answer hides are still served from the cache', async () => {
+  const gibs = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_NextGeneration/default/default/500m/2/1/2.jpeg';
+  const lib = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+  const bare = body => () => { const r = new Response(body, { status: 200 }); Object.defineProperty(r, 'type', { value: 'cors' }); return r; };   // no readable Date
+  const w = worker({ net: { [gibs]: bare('tile'), [lib]: bare('lib') } });
+  for (const [url, body] of [[gibs, 'tile'], [lib, 'lib']]) {
+    assert.equal(w.oo.ageOf(new Response('x')), Infinity, 'no Date header: age unknown');
+    let r = await w.request(url);
+    assert.equal(await r.res.text(), body);
+    const n = w.calls.length;
+    r = await w.request(url);
+    assert.equal(await r.res.text(), body);
+    assert.equal(w.calls.length, n, url + ': the saved copy answers without the network');
+  }
+});
+
+test('datasets under data/: the first answer reaches the page before the download ends', async () => {
+  let ctl;
+  const url = SCOPE + 'data/solar/asteroids_b.bin';
+  const w = worker({ net: { [url]: () => new Response(new ReadableStream({ start(c) { ctl = c; c.enqueue(new TextEncoder().encode('first ')); } }), { status: 200, headers: { date: new Date().toUTCString() } }) } });
+  const waits = [];
+  const p = w.oo.handle({ request: mkReq(url), waitUntil: x => waits.push(x), preloadResponse: Promise.resolve(undefined) });
+  const res = await Promise.race([p, new Promise(r => setTimeout(() => r('held back'), 300))]);
+  assert.notEqual(res, 'held back', 'the response is not held until the body is saved');
+  ctl.enqueue(new TextEncoder().encode('rest')); ctl.close();
+  assert.equal(await res.text(), 'first rest');
+  await Promise.allSettled(waits);
+  assert.equal(await (await (await w.caches.open(w.oo.CACHES.data)).match(url)).text(), 'first rest', 'and the copy is saved alongside');
+});

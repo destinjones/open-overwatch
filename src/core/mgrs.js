@@ -13,7 +13,7 @@ const ROWS = 'ABCDEFGHJKLMNPQRSTUV';                         // 100 km row lette
 export function utmZone(lat, lon) {
   const z = Math.floor((((lon + 180) % 360 + 360) % 360) / 6) + 1;
   if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) return 32;
-  if (lat >= 72 && lat < 84 && lon >= 0 && lon < 42) return lon < 9 ? 31 : lon < 21 ? 33 : lon < 33 ? 35 : 37;
+  if (lat >= 72 && lat <= 84 && lon >= 0 && lon < 42) return lon < 9 ? 31 : lon < 21 ? 33 : lon < 33 ? 35 : 37;
   return z;
 }
 

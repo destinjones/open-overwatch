@@ -138,6 +138,10 @@ async function keep(kind, key, res) {
   const name = cacheFor(kind);
   try {
     const c = await caches.open(name);
+    if (!res.headers.get('date')) {   // Date is not readable on most CORS answers (tiles, cdnjs): stamp the copy so ageOf can tell how old it is
+      const headers = new Headers(res.headers); headers.set('date', new Date().toUTCString());
+      res = new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
     await c.put(key, res);
     putCount[name] = (putCount[name] || 0) + 1;
     if (putCount[name] % 25 === 0) await trim(name, limitFor(kind));
@@ -185,9 +189,12 @@ async function networkFirst(event, kind, key, wait, fallback, preload) {
  *  and refreshed in the background, no copy means the network. */
 async function staleWhileRevalidate(event, kind, key, fresh) {
   const old = await saved(kind, key);
-  const refresh = () => fetch(event.request).then(res => { if (okToKeep(res, kind)) return keep(kind, key, res.clone()).then(() => res); return res; });
-  if (!old) return refresh();
-  if (ageOf(old) > fresh) event.waitUntil(refresh().catch(() => {}));
+  if (!old) {   // the answer goes to the page as it arrives; the copy is saved alongside (not before)
+    const res = await fetch(event.request);
+    if (okToKeep(res, kind)) event.waitUntil(keep(kind, key, res.clone()));
+    return res;
+  }
+  if (ageOf(old) > fresh) event.waitUntil(fetch(event.request).then(res => keep(kind, key, res)).catch(() => {}));
   return old;
 }
 

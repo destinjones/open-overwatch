@@ -200,3 +200,14 @@ test('gpu: software WebGL renderers are recognised', async () => {
   for (const s of ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'Apple GPU', 'Adreno (TM) 740', 'Mali-G710', ''])
     assert.ok(!isSoftwareRenderer(s), s);
 });
+
+test('rotation: Pluto turns with Charon (the same face stays towards it)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { moonOffset } = await import('../src/core/moons.js');
+  const moons = JSON.parse(readFileSync(new URL('../data/solar/moons.json', import.meta.url), 'utf8'));
+  const charon = (Array.isArray(moons) ? moons : moons.moons || Object.values(moons).flat()).find(m => /charon/i.test(m.name || m.key || ''));
+  assert.ok(charon, 'Charon is in moons.json');
+  const lonAt = jd => { const p = moonOffset(charon, jd), { x, z } = bodyAxes('pluto', jd); return Math.atan2(-(p.x * z.x + p.y * z.y + p.z * z.z), p.x * x.x + p.y * x.y + p.z * x.z) / DEG; };
+  const l0 = lonAt(2461000.5);
+  for (const d of [1, 2, 3.7]) { const diff = ((lonAt(2461000.5 + d) - l0) % 360 + 540) % 360 - 180; assert.ok(Math.abs(diff) < 1, `after ${d} d the sub-Charon longitude moved ${diff.toFixed(2)} deg`); }
+});

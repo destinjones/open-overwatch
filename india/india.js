@@ -78,6 +78,7 @@ const deg = (v, p, n) => Math.abs(v).toFixed(1) + '°' + (v >= 0 ? p : n);
 async function iss() {
   try {
     const d = await (await fetch('https://api.wheretheiss.at/v1/satellites/25544', { cache: 'no-store' })).json();
+    if (![d.latitude, d.longitude, d.altitude, d.velocity].every(Number.isFinite)) throw new Error('no position');   // errors come as JSON too
     const kmh = Math.round(d.velocity).toLocaleString('en-IN'), alt = Math.round(d.altitude);
     const where = overIndia(d.latitude, d.longitude) ? T('over India right now', 'अभी भारत के ऊपर') : T(`${alt} km up · ${kmh} km/h`, `${alt} किमी ऊपर · ${kmh} किमी/घंटा`);
     $('#issNow').innerHTML = esc(deg(d.latitude, 'N', 'S') + ' ' + deg(d.longitude, 'E', 'W')) + '<small>' + where + '</small>';

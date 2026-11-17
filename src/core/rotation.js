@@ -20,7 +20,7 @@ export const IAU_ROTATION = Object.freeze({
   saturn: [40.589, 83.537, 38.90, 810.7939024, -0.036, -0.004],
   uranus: [257.311, -15.175, 203.81, -501.1600928],
   neptune: [299.36, 43.46, 249.978, 541.1397757],
-  pluto: [132.993, -6.163, 302.695, -56.3625225],
+  pluto: [132.993, -6.163, 302.695, 56.3625225],   // IAU 2009 (right-hand pole): the rate is positive, locked to Charon
 });
 
 /** Prime meridian angle W (radians) at jd. */

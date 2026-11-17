@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Content-Security-Policy: see docs/NOTES.md "Supply chain". Inline scripts are allowed by hash (node brand/tools/sri.mjs --csp after editing one). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-TfI8iDPnmNS2Xrm+ScDpa+xN1c+okaf1UwYj3XM1+0I='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-xGhqPWfVJ5eZzFmi+3NU+cf35YKH/FRRKgl/l77818k='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04060a">
 <title>Open Overwatch · the whole planet, live</title>
@@ -760,6 +760,7 @@ const fmt = (v, p, n) => Math.abs(v).toFixed(1) + '°' + (v >= 0 ? p : n);
 async function iss() {
   try {
     const d = await (await fetch('https://api.wheretheiss.at/v1/satellites/25544', { cache: 'no-store' })).json();
+    if (![d.latitude, d.longitude, d.altitude, d.velocity].every(Number.isFinite)) throw new Error('no position');   // errors come as JSON too
     $('#iss').innerHTML = esc(fmt(d.latitude, 'N', 'S') + ' ' + fmt(d.longitude, 'E', 'W')) +
       '<small>' + esc(Math.round(d.altitude) + ' km up · ' + Math.round(d.velocity).toLocaleString('en-US') + ' km/h · ' + d.visibility) + '</small>';
   } catch (e) { $('#iss').innerHTML = 'signal lost<small>retrying…</small>'; }
