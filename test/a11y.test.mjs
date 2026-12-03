@@ -2,8 +2,8 @@
 // The accessibility check (src/core/a11ycheck.js): its rules on small pieces of markup, then every page the site ships.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { checkHtml, parseHtml, textOf, walk, contrast, rootTokens } from '../src/core/a11ycheck.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { checkHtml, parseHtml, textOf, walk, contrast, rootTokens, timerTargets, cssRules, opacityOf, isControlSelector } from '../src/core/a11ycheck.js';
 
 const page = (body, head = '', lang = ' lang="en"') => `<!doctype html><html${lang}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>T</title>${head}</head><body>${body}</body></html>`;
 const rules = (html, opts) => checkHtml(html, opts).errors.map(e => e.rule);
@@ -58,6 +58,54 @@ test('contrast of the text colour tokens', () => {
   assert.deepEqual(rootTokens(':root{--bg:#04060a; --ink:#e6edf3} a{color:red} :root{--dim:#8b9bab}'), { '--bg': '#04060a', '--ink': '#e6edf3', '--dim': '#8b9bab' });
   assert.ok(rules(page('', '<style>:root{--bg:#04060a;--faint:#55667a}</style>')).includes('contrast'));
   assert.deepEqual(rules(page('', '<style>:root{--bg:#04060a;--faint:#738599;--accent:#123}</style>')), [], 'only text tokens are checked');
+});
+
+test('language of parts: Devanagari needs lang="hi" on it or around it', () => {
+  assert.ok(rules(page('<p>in English and हिन्दी</p>')).includes('lang-part'));
+  assert.deepEqual(rules(page('<p>in English and <span lang="hi">हिन्दी</span></p>')), []);
+  assert.deepEqual(rules(page('<section lang="hi"><p>हिन्दी <b>और</b></p></section>')), [], 'the nearest lang counts, however far up');
+  assert.deepEqual(rules(page('<p>हिन्दी</p>', '', ' lang="hi"')), [], 'a Hindi page');
+  assert.ok(rules(page('<div lang="hi"><p lang="en">हिन्दी</p></div>')).includes('lang-part'), 'a nearer lang wins');
+  assert.ok(rules(page('<button aria-label="हिन्दी में">Hindi</button>')).includes('lang-part'), 'a name is text too');
+  assert.deepEqual(rules(page('<a href="hi/" lang="hi" hreflang="hi">हिन्दी</a>')), []);
+  assert.deepEqual(rules(page('<script>const s = "हिन्दी";</script>')), [], 'not in scripts');
+});
+
+test('a live region must not hold text a timer rewrites', () => {
+  const js = "setInterval(() => { $('#utc').textContent = now(); }, 1000); function tick() { document.getElementById('cd').textContent = left(); } tick(); setInterval(tick, 1000); setTimeout(() => $('#once'), 5)";
+  assert.deepEqual([...timerTargets(js)].sort(), ['cd', 'utc'], 'inside the call, and inside the function it names; setTimeout is not a timer that ticks');
+  assert.deepEqual([...timerTargets("const go = () => { document.querySelector('#n').textContent = 1 }; setInterval(go, 500)")], ['n']);
+  const script = `<script>${js}</script>`;
+  assert.ok(rules(page(`<div aria-live="polite"><span id="utc"></span></div>${script}`)).includes('live-timer'));
+  assert.ok(rules(page(`<p role="status">Next launch <b id="cd"></b></p>${script}`)).includes('live-timer'), 'role="status" is live by default');
+  assert.deepEqual(rules(page(`<div aria-live="polite">Feed</div><span id="utc"></span>${script}`)), [], 'the clock outside the region');
+  assert.deepEqual(rules(page(`<div aria-live="off"><span id="utc"></span></div><p role="status" aria-live="off"><b id="cd"></b></p>${script}`)), []);
+  assert.ok(rules(page('<div aria-live="assertive"><span class="countdown">T-5</span></div>')).includes('live-timer'), 'a clock by its name, when the timer is in a module');
+  assert.deepEqual(rules(page('<div aria-live="polite"><span id="msg"></span></div>')), []);
+});
+
+test('buttons and chips are not drawn faint with opacity', () => {
+  assert.equal(opacityOf('color:red; opacity: .55'), 0.55); assert.equal(opacityOf('opacity:40%'), 0.4); assert.equal(opacityOf('color:red'), null);
+  for (const sel of ['button', '.bar button', '.wx-models .chipbtn', '#x > .btn.small', '[role=button]', '.chip-row .chip'])
+    assert.ok(isControlSelector(sel), sel);
+  for (const sel of ['button:disabled', '.btn[aria-disabled=true]', '.btn span', 'button::after', '.tn-row.dim', '.ly.off i'])
+    assert.ok(!isControlSelector(sel), sel);
+  assert.ok(rules(page('', '<style>.wx .chipbtn{opacity:.55}</style>')).includes('faint-control'));
+  assert.ok(rules(page('', '<style>@media (max-width:820px){ #bar button{opacity:.6} }</style>')).includes('faint-control'), 'inside @media too');
+  assert.deepEqual(rules(page('', '<style>.chipbtn{opacity:.7} .btn:disabled{opacity:.4} .go.off{opacity:0} @keyframes p{50%{opacity:.3}}</style>')), [], '0.7, disabled, hidden and keyframes are fine');
+  assert.ok(rules(page('<button style="opacity:.5">Go</button>')).includes('faint-control'));
+  assert.deepEqual(rules(page('<button style="opacity:.5" disabled>Go</button>')), []);
+  assert.deepEqual(cssRules('a{x:1}\n/* b{opacity:.1} */\nc d{opacity:.2}').map(r => [r.selectors, r.line]), [[['a'], 0], [['c d'], 2]]);
+});
+
+test('the shared and per-view stylesheets draw no button or chip faint either (the pages read them by <link> or from script)', () => {
+  const walkCss = d => readdirSync(new URL('../' + d, import.meta.url), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walkCss(`${d}${e.name}/`) : e.name.endsWith('.css') ? [`${d}${e.name}`] : []);
+  const bad = [];
+  for (const f of walkCss('src/')) for (const r of cssRules(readFileSync(new URL('../' + f, import.meta.url), 'utf8'))) {
+    const o = opacityOf(r.body);
+    if (o != null && o > 0 && o < 0.7 && r.selectors.some(isControlSelector)) bad.push(`${f}:${r.line + 1} ${r.selectors.join(', ')} opacity ${o}`);
+  }
+  assert.deepEqual(bad, []);
 });
 
 test('the parser copes with real markup: scripts, comments, unclosed tags, entities', () => {

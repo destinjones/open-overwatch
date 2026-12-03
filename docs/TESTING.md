@@ -135,8 +135,8 @@ through the console handles (`OW`, `OO3D`, `OOSS`, `OOSKY`). `test.use({ fixedNo
 `fixtureFor()` (and a check in `test/e2esupport.test.mjs`).
 
 Found by the first runs: the 2D map's "3D globe" button lost the view on a middle-click (fixed: `auxclick`); at
-1366x820 the globe's zoom pad covers the right end of the band (Measure, Eclipses, Solar system); the 2D map's phone
-bar buttons are 37.5 px tall, under the usual 44-48 px for a finger.
+1366x820 the globe's zoom pad covered the right end of the band (Measure, Eclipses, Solar system; fixed, checked from
+1200 to 1500 px wide in `e2e/globe.spec.mjs`); the 2D map's phone bar buttons were 37.5 px tall (fixed: 44 px).
 
 ## In the browser (needs `node serve.js` on :8787)
 | Tool | What it does |

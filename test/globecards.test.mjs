@@ -159,6 +159,10 @@ test('re-entry copy: usually ±25%, wider when the two drag estimates disagree (
     assert.match(s, /usually ±\$\{Math\.round\(WINDOW_FRACTION \* 100\)\}%[^`]*wider when the two drag estimates disagree/, f);
   }
   assert.match(src('reentry'), /of the time it has left \(the upper air swells and shrinks with the Sun\), wider when the two drag estimates disagree\./, 'the Sun explains the window, not the disagreement');
+  // the MCP tool says the same: no flat ±25% in its description or its answer
+  const mcp = read('mcp/reentry.mjs');
+  assert.doesNotMatch(mcp, /(Windows are|\(|window of) ±25%/, 'mcp/reentry.mjs');
+  assert.equal((mcp.replace(/\n\/\/ /g, ' ').match(/usually ±25%[^"]*?wider when the two drag estimates disagree/g) || []).length, 3, 'mcp/reentry.mjs: header, description and answer');
 });
 
 test('the phone time bar keeps its zone; the fold button looks like its heading', () => {

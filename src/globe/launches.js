@@ -11,7 +11,7 @@ import { state, hooks } from './state.js';
 import { release } from './follow.js';
 import { Alerts } from './alerts.js';
 import { fetchAsset } from '../core/assets.js';
-import { fromLL2, countdown, when, upcoming } from '../core/launches.js';
+import { fromLL2, countdown, when, upcoming, preciseLaunch as precise } from '../core/launches.js';   // precise: LL2's long names ("Hour") too, as Earth now reads them
 import { Time } from './time.js';
 import { isPast } from '../core/history.js';
 
@@ -20,7 +20,6 @@ const ORANGE = C.Color.fromCssColorString('#ff9f5c');
 const pts = scene.primitives.add(new C.PointPrimitiveCollection()), labels = scene.primitives.add(new C.LabelCollection());
 const STATUS = { Go: ['Go for launch', '#7dffa6'], TBC: ['To be confirmed', '#ffd45c'], TBD: ['Date not fixed', '#8b9bab'], Hold: ['On hold', '#ff6b6b'], 'In Flight': ['In flight', '#5fd3ff'], Success: ['Success', '#7dffa6'], Failure: ['Failure', '#ff6b6b'] };
 const local = ms => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const precise = l => ['SEC', 'MIN', 'HR', ''].includes(String(l.precision).toUpperCase()) && Number.isFinite(l.net);
 
 export const Launches = {
   list: [], loading: null, error: '', tick: 0, at: 0, failedAt: 0, stale: false,

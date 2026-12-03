@@ -4,7 +4,8 @@
 //   - every <script src> and <link rel=stylesheet> on a CDN names an exact version and carries integrity="sha384-…"
 //     with crossorigin="anonymous"; every exact URL in an import map has an entry in the map's "integrity"
 //   - every page has a Content-Security-Policy <meta> before its first script or stylesheet, with object-src 'none',
-//     base-uri 'self', no 'unsafe-eval' (but on EVAL_OK pages), and the CDN origins its tags load from in script-src / style-src
+//     base-uri 'self', no 'unsafe-eval' (but on EVAL_OK pages), and sources that cover what its tags load in script-src /
+//     style-src; jsDelivr by package path, never the bare host (any npm package could run from it)
 //   - every inline script's sha256 is in script-src, unless the page opts into 'unsafe-inline' (then it must list no
 //     hashes: a hash makes browsers ignore 'unsafe-inline', and the page's onclick= attributes would stop working)
 // Hashing is passed in (Node's crypto in the test and the tool) so this file stays free of Node and of the DOM.
@@ -73,7 +74,26 @@ export function parseCsp(policy) {
 }
 /** The sources a fetch of this kind falls back to (script-src -> default-src). */
 const sources = (csp, dir) => csp.get(dir) || csp.get('default-src') || [];
-const allows = (list, url) => { const o = new URL(url).origin; return list.includes(o) || list.includes(o + '/'); };
+/**
+ * Whether a CSP source list lets this URL load, as browsers match host sources: the same origin, and a path that ends
+ * in "/" matches as a prefix, any other path exactly (jsDelivr's /npm/three@0.186.1/ allows three's
+ * files and nothing else on jsDelivr). Keywords, hashes and schemes never match here.
+ * @param {string[]} list
+ * @param {string} url
+ */
+export function cspAllows(list, url) {
+  const u = new URL(url);
+  return list.some(s => {
+    if (!/^https?:\/\//i.test(s)) return false;
+    let src; try { src = new URL(s); } catch (e) { return false; }
+    if (src.origin !== u.origin) return false;
+    const p = src.pathname;
+    return p === '/' || (p.endsWith('/') ? u.pathname.startsWith(p) : u.pathname === p);
+  });
+}
+const allows = cspAllows;
+/** jsDelivr serves every npm package: a bare host source lets any of them run, so pages name each package's path. */
+export const BARE_JSDELIVR = /^(?:https?:\/\/)?cdn\.jsdelivr\.net\/?$/i;
 
 /**
  * Problems on one page: [{ rule, line, what }]. `sha256(text)` returns base64; `sri` (optional) maps URL -> the
@@ -107,15 +127,17 @@ export function checkPage(html, { sha256, sri = null, evalOk = false } = {}) {
   const csp = parseCsp(meta.policy);
   if ((csp.get('object-src') || []).join(' ') !== "'none'") err('csp', meta.line, "object-src must be 'none'");
   if (!(csp.get('base-uri') || []).length || (csp.get('base-uri') || []).some(s => s !== "'self'" && s !== "'none'")) err('csp', meta.line, "base-uri must be 'self'");
+  for (const [dir, list] of csp) if (list.some(v => BARE_JSDELIVR.test(v)))
+    err('csp', meta.line, `${dir} allows all of cdn.jsdelivr.net: name each package's path instead (cdn.jsdelivr.net/npm/<name>@<version>/)`);
   const scriptSrc = sources(csp, 'script-src');
   if (scriptSrc.includes("'unsafe-eval'") && !evalOk) err('csp', meta.line, "script-src must not allow 'unsafe-eval'");
   if (scriptSrc.some(s => s === '*' || s === 'https:' || s === 'http:' || s === 'data:' || s === 'blob:')) err('csp', meta.line, 'script-src must name its CDN origins, not a whole scheme');
   for (const t of cdnTags(html)) {
     const list = sources(csp, t.tag === 'script' || /modulepreload/.test(t.attrs.rel || '') ? 'script-src' : 'style-src');
-    if (!allows(list, t.url)) err('csp', t.line, `${new URL(t.url).origin} is not in the CSP for ${t.url}`);
+    if (!allows(list, t.url)) err('csp', t.line, `no source in the CSP covers ${t.url}`);
   }
   for (const map of importMaps(html)) for (const url of [...Object.values(map.imports), ...Object.keys(map.integrity)])
-    if (isCdn(url) && !allows(scriptSrc, url)) err('csp', map.line, `${new URL(url).origin} is not in script-src for ${url}`);
+    if (isCdn(url) && !allows(scriptSrc, url)) err('csp', map.line, `no source in script-src covers ${url}`);
   const hashes = scriptSrc.filter(s => /^'sha(256|384|512)-/.test(s));
   if (scriptSrc.includes("'unsafe-inline'")) {
     if (hashes.length) err('csp', meta.line, "script-src lists hashes and 'unsafe-inline': browsers ignore 'unsafe-inline' when a hash is present");

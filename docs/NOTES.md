@@ -1136,7 +1136,9 @@ is coming.
   only serves fixed bytes for files the npm package ships: never pin a jsDelivr auto-minified `.min.js` the package
   lacks (both pinned .min files are in their packages; checked with data.jsdelivr.com).
 - **CSP** is a `<meta http-equiv>` right after `<meta charset>` (it only governs what follows it). Per page script-src
-  is 'self' plus the exact CDN origins the page loads, plus the sha256 of each inline script; `test/sri.test.mjs`
+  is 'self' plus the CDN sources the page loads (jsDelivr by package path, e.g. `https://cdn.jsdelivr.net/npm/three@0.186.1/`,
+  never the bare host, which would let any npm package run: core/sricheck.js refuses it; cdnjs by origin), plus the
+  sha256 of each inline script; `test/sri.test.mjs`
   fails when an inline script changes without `node brand/tools/sri.mjs --csp` (hashes are of the LF text, as the HTML
   parser sees it, so a CRLF checkout agrees). Exceptions, on purpose:
   - open-overwatch.html is on hashes like the rest (2026-10-14): its detail-panel HTML never carries `onclick=`; buttons
@@ -1158,7 +1160,7 @@ is coming.
     custom relay on the local network (the Setup tab warns about it). Scripts are the part that is locked down.
   - worker-src / child-src 'self' blob: (satellite workers are blob: URLs, which inherit the page's policy, so their
     `importScripts` from jsDelivr passes script-src); frame-src 'self' (the globe frames solar.html for the zoom-out).
-    The globe also lists https://cdn.jsdelivr.net there: Cesium first tries `new Worker(<jsDelivr URL>)` and falls back
+    The globe also lists Cesium's package path on jsDelivr there: Cesium first tries `new Worker(<jsDelivr URL>)` and falls back
     to a blob: wrapper only when that throws. Chrome throws for a cross-origin worker, but a CSP block is reported
     later as an error event, so with 'self' blob: alone Cesium's workers never started (createGeometry,
     createVerticesFromQuantizedTerrainMesh: the globe stayed without terrain tiles).

@@ -95,6 +95,18 @@ test('the band opens launches and eclipses with their lists', async ({ page }) =
   await expect(page.locator('#card')).toContainText(/2027/);
 });
 
+test('the zoom pad never covers the band, from 1200 to 1500 px wide', async ({ page }) => {
+  await openGlobe(page);
+  const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  for (const width of [1366, 1200, 1500]) {   // 1366x820 is the suite's own window; it once hid Measure, Eclipses, Solar system
+    await page.setViewportSize({ width, height: 820 });
+    await expect.poll(async () => {
+      const pad = await page.locator('#navpad').boundingBox(), band = await page.locator('#band').boundingBox();
+      return !!pad && !!band && !overlap(pad, band);
+    }, { message: `zoom pad and band overlap at ${width}x820` }).toBe(true);
+  }
+});
+
 test('time travel: a moment from the band rewinds the quakes to the catalogue, Now brings the live feed back', async ({ page }) => {
   await openGlobe(page);
   await expect(page.locator('#sQk')).toHaveText('5');

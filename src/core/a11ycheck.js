@@ -4,7 +4,13 @@
 // (src/app/a11y.js covers those at run time), and checks what can be checked from text:
 //   errors: a page without lang or title; images without alt; buttons, links and form fields without a name (or a
 //           button named only by a symbol such as « or ☰); duplicate ids; tabindex above 0; role="application" or
-//           role="img" without a label; text colour tokens under 4.5:1 against the page background
+//           role="img" without a label; text colour tokens under 4.5:1 against the page background; Devanagari text
+//           whose nearest lang is not "hi" (WCAG 3.1.2); a live region (aria-live, role status/log/alert) holding an
+//           element a timer rewrites: a setInterval in the page's own scripts that writes to it by id, or an id or
+//           class that names a clock, countdown or timer (approximate: module files under src/ are not read; a
+//           screen reader would read it out every tick); buttons and chips (button, [role=button], a class with
+//           chip, btn or button) drawn at an opacity below 0.7 in the page's styles or a style attribute (disabled
+//           states and opacity 0, which hides, are left alone): it takes text under its contrast
 //   warnings: a viewport that stops pinch zoom (the 3D and map views do it on purpose and handle pinch themselves)
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
@@ -110,6 +116,65 @@ export function rootTokens(css) {
   return out;
 }
 
+const DEVANAGARI = /[\u0900-\u097F]/;
+/** ids and classes that name something ticking (a clock, a countdown, a timer). */
+const TICKING = /(^|[\s_-])(clock|countdown|timer|utc)($|[\s_-])|(^|\s)(cd|lc-cd)(\s|$)/i;
+/** Elements a screen reader announces as they change: aria-live polite/assertive, or a role that is live by default. */
+const isLive = n => { const l = (n.attrs['aria-live'] || '').toLowerCase(); return l === 'polite' || l === 'assertive' || (l !== 'off' && /^(status|log|alert)$/.test(n.attrs.role || '')); };
+
+/** The text from `open` (an index of "(" or "{") to its matching close, skipping strings and template literals roughly. */
+function balanced(src, open) {
+  const pair = { '(': ')', '{': '}' }, stack = [];
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === '`') { const q = c; for (i++; i < src.length && src[i] !== q; i++) if (src[i] === '\\') i++; continue; }
+    if (pair[c]) stack.push(pair[c]);
+    else if (c === ')' || c === '}') { stack.pop(); if (!stack.length) return src.slice(open, i + 1); }
+  }
+  return src.slice(open);
+}
+/**
+ * The ids a page's inline scripts rewrite on a timer: inside each setInterval(...) call, or inside the function it names
+ * (setInterval(tick, 1000) and a `function tick` or `const tick =` in the same scripts), every $('#id'),
+ * getElementById('id') and querySelector('#id').
+ * @param {string} js
+ */
+export function timerTargets(js) {
+  const ids = new Set(), grab = text => { for (const m of text.matchAll(/(?:\$|querySelector(?:All)?)\(\s*['"`]#([\w-]+)|getElementById\(\s*['"`]([\w-]+)/g)) ids.add(m[1] || m[2]); };
+  for (const m of js.matchAll(/\bsetInterval\s*\(/g)) {
+    const call = balanced(js, m.index + m[0].length - 1); grab(call);
+    const named = /^\(\s*([A-Za-z_$][\w$]*)\s*,/.exec(call);
+    if (named) {
+      const def = new RegExp(`function\\s+${named[1].replace(/\$/g, '\\$')}\\s*\\(|\\b${named[1].replace(/\$/g, '\\$')}\\s*=\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|[\\w$]+\\s*=>)`).exec(js);
+      if (def) { const brace = js.indexOf('{', def.index + def[0].length - 1); if (brace >= 0) grab(balanced(js, brace)); }
+    }
+  }
+  return ids;
+}
+
+/** CSS rules (innermost blocks: rules inside @media count, @keyframes steps never match a control) with their line offsets. */
+export function cssRules(css) {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' ')), out = [];
+  for (const m of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim(); if (!sel || sel.startsWith('@')) continue;
+    out.push({ selectors: sel.split(',').map(x => x.trim()).filter(Boolean), body: m[2], line: (clean.slice(0, m.index + m[0].indexOf(m[1].trim())).match(/\n/g) || []).length });
+  }
+  return out;
+}
+/** The opacity a declaration block sets (0.5 for "opacity:.5" or "opacity: 50%"), or null. */
+export function opacityOf(decls) {
+  const m = /(?:^|[;{\s])opacity\s*:\s*([\d.]+)(%?)/i.exec(decls);
+  if (!m) return null;
+  const v = parseFloat(m[1]); return Number.isFinite(v) ? (m[2] ? v / 100 : v) : null;
+}
+const CONTROL = /(^|[\s>+~(])button\b|\[role=["']?button|\.[\w-]*(chip|btn|button)[\w-]*/i;
+/** A selector whose subject (its last compound) is a button or a chip, not in a disabled state. */
+export const isControlSelector = sel => {
+  const last = sel.split(/\s*[\s>+~]\s*(?![^(]*\))/).pop() || '';
+  return CONTROL.test(' ' + last) && !/disabled|::?placeholder|::?before|::?after/i.test(last);
+};
+const isControl = n => (n.tag === 'button' || n.attrs.role === 'button' || /(chip|btn|button)/i.test(n.attrs.class || '')) && !('disabled' in n.attrs) && n.attrs['aria-disabled'] !== 'true';
+
 /**
  * Check a page. Returns { errors: [{ rule, line, what }], warnings: [...] }.
  * opts.zoomOk: the page handles pinch itself (globe, map, solar): a viewport that blocks zoom is a warning, not an error.
@@ -156,6 +221,35 @@ export function checkHtml(html, opts = {}) {
       const labelled = a['aria-label'] || a['aria-labelledby'] || (a.id && labelFor.has(a.id)) || parents.some(p => p.tag === 'label') || a.title;
       if (!labelled) err('field-label', n, `${desc(n)}${a.placeholder ? ' (placeholder "' + a.placeholder + '" is not a label)' : ''} has no label`);
     }
+  }
+
+  // language of parts: Devanagari in the text (or a name attribute) of an element whose nearest lang is not Hindi
+  const langOf = (n, parents) => { for (const e of [n, ...parents.slice().reverse()]) if (e.attrs.lang != null) return e.attrs.lang.toLowerCase(); return ''; };
+  for (const [n, parents] of all) {
+    if (RAW.has(n.tag) && n.tag !== 'title' && n.tag !== 'textarea') continue;
+    const own = [...n.children.filter(c => typeof c === 'string'), ...['alt', 'title', 'aria-label', 'placeholder'].map(k => n.attrs[k] || '')].join(' ');
+    if (DEVANAGARI.test(own) && !/^hi(-|$)/.test(langOf(n, parents)))
+      err('lang-part', n, `${desc(n)} has Devanagari text ("${own.trim().slice(0, 30)}") but its nearest lang is "${langOf(n, parents) || 'none'}": mark it lang="hi"`);
+  }
+
+  // live regions around text a timer rewrites
+  const timed = timerTargets(all.filter(([n]) => n.tag === 'script' && !n.attrs.src).map(([n]) => n.children.join('')).join('\n'));
+  const ticking = n => timed.has(n.attrs.id) || TICKING.test(n.attrs.id || '') || TICKING.test(n.attrs.class || '');
+  for (const [n, parents] of all) {
+    if (!ticking(n)) continue;
+    const live = [...parents, n].find(isLive);
+    if (live) err('live-timer', n, `${desc(n)} is rewritten by a timer inside the live region ${desc(live)}: a screen reader reads it out every tick (keep the clock outside, or aria-live="off" on it)`);
+  }
+
+  // faint buttons and chips: opacity under 0.7 takes their text under its contrast
+  for (const [n] of all) {
+    if (n.tag === 'style') for (const r of cssRules(n.children.join(''))) {
+      const o = opacityOf(r.body);
+      if (o != null && o > 0 && o < 0.7 && r.selectors.some(isControlSelector))
+        err('faint-control', { line: n.line + r.line }, `"${r.selectors.filter(isControlSelector).join(', ')}" is drawn at opacity ${o}: under 0.7 its text loses its contrast (use a fainter colour that still passes 4.5:1, or hide it)`);
+    }
+    const o = opacityOf(n.attrs.style || '');
+    if (o != null && o > 0 && o < 0.7 && isControl(n)) err('faint-control', n, `${desc(n)} has opacity ${o} in its style: under 0.7 its text loses its contrast`);
   }
 
   const css = all.filter(([n]) => n.tag === 'style').map(([n]) => n.children.join('')).join('\n');

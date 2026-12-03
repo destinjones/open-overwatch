@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { precisionCode, periodEnd, listedUntil, upcoming, when, fromLL2 } from '../src/core/launches.js';
+import { precisionCode, periodEnd, listedUntil, upcoming, when, fromLL2, preciseLaunch } from '../src/core/launches.js';
 
 const T = s => Date.parse(s), iso = ms => new Date(ms).toISOString();
 
@@ -79,4 +79,13 @@ test('the launch lists ask LL2 for recent launches too (no hide_recent_previous)
   // the list LL2 now returns holds yesterday's flown launch: the filter, not LL2, takes it off
   const now = T('2026-10-31T12:00:00Z'), list = [{ net: T('2026-10-30T20:00:00Z'), precision: 'MIN', status: 'Success' }, { net: T('2026-10-31T00:00:00Z'), precision: 'M' }];
   assert.deepEqual(upcoming(list, now).map(l => l.precision), ['M']);
+});
+
+test('the globe\'s launch list counts down LL2\'s long precision names too (one preciseLaunch, as Earth now)', () => {
+  const net = T('2026-12-03T12:00:00Z');
+  for (const p of ['Hour', 'Minute', 'Second', 'HR', 'MIN', 'SEC', '', undefined]) assert.equal(preciseLaunch({ net, precision: p }), true, String(p));
+  for (const p of ['Day', 'DAY', 'Month', 'Q4']) assert.equal(preciseLaunch({ net, precision: p }), false, p);
+  const globe = readFileSync(new URL('../src/globe/launches.js', import.meta.url), 'utf8');
+  assert.match(globe, /preciseLaunch as precise \} from '\.\.\/core\/launches\.js'/);
+  assert.doesNotMatch(globe, /const precise = /, 'no copy of its own');
 });

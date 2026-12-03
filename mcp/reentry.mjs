@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Destin Jones. Open Overwatch, MIT License (see LICENSE and NOTICE).
 // reentries: satellites and debris predicted to fall back into the atmosphere in the coming days, worked out here from the
 // website's copy of CelesTrak's element sets (never CelesTrak itself) with the globe's own model (src/core/decay.js: n-dot
-// and B* drag through a solar-scaled atmosphere, a window of ±25% of the time left, the ground track as a corridor). Links
-// open the globe's "Falling soon" card for each object.
+// and B* drag through a solar-scaled atmosphere, the ground track as a corridor; each window is usually ±25% of the time
+// left, wider when the two drag estimates disagree). Links open the globe's "Falling soon" card for each object.
 import { ToolError } from './feeds.mjs';
 import { panelUrl } from './place.mjs';
 import { loadGroup } from './sats.mjs';
@@ -20,7 +20,7 @@ export function reentryTool(ctx) {
   return {
     name: 'reentries',
     title: 'Falling soon: predicted re-entries',
-    description: "Satellites and debris predicted to re-enter the atmosphere in the next days (up to 30), soonest first, worked out from public orbit data (CelesTrak element sets via the Open Overwatch website): how fast each orbit is shrinking and the drag it feels, flown down through a model atmosphere scaled by solar activity. Each comes with a window rather than a moment (±25% of the time it has left, the usual rule of thumb: the upper air swells and shrinks with the Sun, and tumbling changes drag), the orbit, whether it is a working satellite that could still manoeuvre, a provenance line, and optionally its ground track over the window as a re-entry corridor. Optionally one object by name or NORAD number. Links open the globe's Falling soon card.",
+    description: "Satellites and debris predicted to re-enter the atmosphere in the next days (up to 30), soonest first, worked out from public orbit data (CelesTrak element sets via the Open Overwatch website): how fast each orbit is shrinking and the drag it feels, flown down through a model atmosphere scaled by solar activity. Each comes with a window rather than a moment (usually ±25% of the time it has left, the usual rule of thumb: the upper air swells and shrinks with the Sun, and tumbling changes drag; wider when the two drag estimates disagree), the orbit, whether it is a working satellite that could still manoeuvre, a provenance line, and optionally its ground track over the window as a re-entry corridor. Optionally one object by name or NORAD number. Links open the globe's Falling soon card.",
     inputSchema: {
       type: 'object', additionalProperties: false,
       properties: {
@@ -60,7 +60,7 @@ export function reentryTool(ctx) {
         : `Nothing${q ? ` matching "${q}"` : ''} in the website's element sets is predicted to re-enter in the next ${plural(days, 'day')}.`;
       const url = panelUrl(site, 'reentry');
       const text = [head, ...lines,
-        'Windows are ±25% of the time each object had left when its orbit was measured: the upper atmosphere swells with solar activity and an object\'s drag depends on how it tumbles. Where follows from when: until the window is a few orbits long it can come down anywhere between the latitudes its orbit reaches. Working satellites can still be kept up or brought down on purpose. Most of what re-enters burns up.',
+        'Windows are usually ±25% of the time each object had left when its orbit was measured (the upper atmosphere swells with solar activity and an object\'s drag depends on how it tumbles), wider when the two drag estimates disagree. Where follows from when: until the window is a few orbits long it can come down anywhere between the latitudes its orbit reaches. Working satellites can still be kept up or brought down on purpose. Most of what re-enters burns up.',
         `Solar flux assumed: F10.7 ${DEFAULT_SOLAR.f107} sfu, Kp ${DEFAULT_SOLAR.kp}.${missing.length ? ` Not read this time: ${missing.join(', ')}.` : ''} Rocket bodies are not in the public groups the website copies.`,
         `Falling soon on the globe: ${url}`].join('\n');
       return { text, data: { total: all.length, days, reentries: rows, groups: REENTRY_GROUPS.filter(g => !missing.includes(g)), solar: { ...DEFAULT_SOLAR }, url,

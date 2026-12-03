@@ -133,9 +133,7 @@ test('docs: files CONTRIBUTING.md and GOVERNANCE.md point at are real, and the g
   const issues = contrib.slice(contrib.indexOf('### Good first issues'), contrib.indexOf('\n## ', contrib.indexOf('### Good first issues')));
   const titles = [...issues.matchAll(/^- \*\*(.+?)\*\*/gm)].map(m => m[1]);
   const pairs = [
-    ["The globe's zoom pad covers the end of the band at 1366x820", 'zoom pad covers'],
     ['An `earth_now` MCP tool.', 'An `earth_now` MCP tool'],
-    ['Kepler-90\'s planets are called "KOI-351 b" … instead of "Kepler-90 b" …', "Kepler-90's planet cards keep the archive's designations"],
     ['Scan every tracked text file for local home-folder paths.', 'test/localpaths.test.mjs scans chosen folders'],
   ];
   assert.deepEqual(titles, pairs.map(p => p[0]), 'CONTRIBUTING.md lists these good first issues, in this order (update the pairs here with it)');

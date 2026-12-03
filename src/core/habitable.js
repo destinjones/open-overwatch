@@ -63,3 +63,17 @@ export function zoneWords(s, zones = systemZones(s)) {
   const parts = [habitable ? `${habitable} in the habitable zone` : '', optimistic ? `${optimistic}${habitable ? ' more' : ''} in the optimistic zone` : ''].filter(Boolean);
   return String(n) + (parts.length ? ` (${parts.join(', ')})` : '');
 }
+
+/**
+ * A catalogue planet's label: the system's common name and the planet's letter ("Kepler-90 b" for the archive's
+ * KOI-351 b), or the archive's whole name when it is not the host's ("Kepler-90 i", "Barnard d": make_exoplanets.py
+ * keeps the full pl_name then). A component letter stays a suffix (GJ 229's "A c" is "GJ 229 A c"), and a TOI
+ * candidate's ".01" is joined on. `aliases` holds the archive designation when the label differs, for search.
+ * The view's key stays `exop:<host> <suffix>`, so old links still open the planet.
+ */
+export function exoPlanetName(host, suffix, common) {
+  const whole = /\s/.test(suffix) && !/^[A-C][a-cB]? /.test(suffix);
+  const join = (h, x) => x.startsWith('.') ? h + x : `${h} ${x}`;
+  const archive = whole ? suffix : join(host, suffix), name = whole ? suffix : join(common || host, suffix);
+  return { name, aliases: name === archive ? [] : [archive] };
+}

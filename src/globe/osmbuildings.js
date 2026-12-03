@@ -55,7 +55,7 @@ async function tick() {
     const bases = await Terrain.heights(mids);   // the ground under each block (0s while terrain is off)
     const c = cells.get(k); if (!c) return;      // cleared while it loaded (the terrain changed)
     c.prim = build(els, bases);
-    if (!credited) { viewer.creditDisplay.addStaticCredit(new C.Credit('Buildings © OpenStreetMap contributors (ODbL)')); credited = true; }
+    if (!credited) { viewer.creditDisplay.addStaticCredit(new C.Credit('Buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL)')); credited = true; }
     if (cells.size > MAX_CELLS) { const oldest = [...cells].filter(([, c]) => c !== cells.get(k)).sort((a, b) => a[1].t - b[1].t)[0]; if (oldest) { if (oldest[1].prim) scene.primitives.remove(oldest[1].prim); cells.delete(oldest[0]); } }
     scene.requestRender();
   } catch (e) { cells.delete(k); if (!told) { told = true; toast('Building data is busy right now: it will retry as you move', 4000); } }

@@ -11,7 +11,7 @@ import { LY_AU, KM_AU, DEG, radecToEcl } from '../core/units.js';
 import { fetchAsset } from '../core/assets.js';
 import { STAR_TEXTURE, LOGDEPTH_V, LOGDEPTH_F, PHONE } from './util.js';
 import { globeMaterial } from './planets.js';
-import { systemZones, zoneOf, zoneWords } from '../core/habitable.js';
+import { systemZones, zoneOf, zoneWords, exoPlanetName } from '../core/habitable.js';
 import { addBody, removeBody, byKey, layerOn, onLayers } from './world.js';
 
 const R_SUN = 695700 * KM_AU, R_EARTH = 6371 * KM_AU;
@@ -33,6 +33,7 @@ export const FAMOUS = [
   ['LHS 1140', 11.2471, -15.2714, 48.8, 'A dense super-Earth in the habitable zone of a quiet red dwarf.'],
   ['Teegarden\'s Star', 43.2521, 16.8828, 12.5, 'One of the nearest systems, with two Earth-mass planets in the habitable zone.'],
 ];
+const COMMON = new Map(FAMOUS.filter(f => f[5]).map(f => [f[0], f[5]]));   // archive host -> the name people know
 const SYSTEM_NEAR = 300;   // AU: build a system when the camera is this close to its star
 
 // planet look from radius (Earth radii) and equilibrium temperature
@@ -133,9 +134,9 @@ export function createExoplanets({ scene, camera, renderer }) {
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); mesh.scale.setScalar(R);
       const holder = new THREE.Group(); holder.add(mesh); scene.add(holder); objs.push(holder);
       const real = tJD > 0 && P > 0, phase0 = real ? 0 : hash(s.host + suffix) * 2 * Math.PI;
-      const name = s.host + ' ' + suffix, key = 'exop:' + name;
+      const { name, aliases } = exoPlanetName(s.host, suffix, COMMON.get(s.host)), key = 'exop:' + s.host + ' ' + suffix;   // the key as before: shared links still open it
       const local = new THREE.Vector3();
-      const b = addBody({ key, name, kind: inHz ? 'exoplanet · habitable zone' : opt ? 'exoplanet · optimistic habitable zone' : 'exoplanet', color: inHz ? '#7dffa6' : opt ? '#b8f5a0' : '#9fe8ff', radius: R, pos: new THREE.Vector3(), group: holder, mesh, transient: true, exoPlanet: true, sys: s.host,
+      const b = addBody({ key, name, aliases: aliases.length ? aliases : undefined, kind: inHz ? 'exoplanet · habitable zone' : opt ? 'exoplanet · optimistic habitable zone' : 'exoplanet', color: inHz ? '#7dffa6' : opt ? '#b8f5a0' : '#9fe8ff', radius: R, pos: new THREE.Vector3(), group: holder, mesh, transient: true, exoPlanet: true, sys: s.host,
         fact: inHz ? 'It orbits in its star\'s habitable zone, where liquid water could exist on the surface, given the right atmosphere.'
           : opt ? 'It orbits in its star\'s optimistic habitable zone: outside the conservative one, but where a young Venus or early Mars seem to have had liquid water.' : '',
         update(jd) {

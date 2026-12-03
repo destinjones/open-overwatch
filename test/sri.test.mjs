@@ -5,14 +5,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { checkPage, EVAL_OK, cdnTags, importMaps, inlineScripts, withCspHashes, cdnUrlsIn, isExact, parseCsp, cspMeta, scriptText } from '../src/core/sricheck.js';
+import { checkPage, EVAL_OK, cdnTags, importMaps, inlineScripts, withCspHashes, cdnUrlsIn, isExact, parseCsp, cspMeta, scriptText, cspAllows } from '../src/core/sricheck.js';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
 const sha256 = t => createHash('sha256').update(t, 'utf8').digest('base64');
 const PAGES = [...readdirSync(root).filter(f => f.endsWith('.html')).sort(), 'india/index.html', 'india/hi/index.html', 'teach/index.html', 'sky/index.html', 'sky/hi/index.html'];   // + the folder pages (sky/: the committed stand-ins)
 const H = 'sha384-' + 'A'.repeat(64);
-const CSP = (s = "script-src 'self' https://cdn.jsdelivr.net") => `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; ${s}; style-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'">`;
+const PKG = 'https://cdn.jsdelivr.net/npm/lib@1.2.3/';
+const CSP = (s = `script-src 'self' ${PKG}`) => `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; ${s}; style-src 'self' ${PKG}; object-src 'none'; base-uri 'self'">`;
 const page = (head, csp = CSP()) => `<!doctype html><html><head><meta charset="utf-8">${csp}${head}</head><body></body></html>`;
 const rules = (html) => checkPage(html, { sha256 }).map(e => e.rule);
 const LIB = 'https://cdn.jsdelivr.net/npm/lib@1.2.3/dist/lib.min.js';
@@ -52,6 +53,32 @@ test('the CSP: present, first, object-src none, base-uri, no eval, CDN origins n
   assert.deepEqual([...EVAL_OK], ['globe.html'], 'eval stays the exception');
   assert.ok(rules(page('', CSP("script-src 'self' https:"))).includes('csp'), 'a whole scheme is not a CDN origin');
   assert.ok(rules(page(`<script src="${LIB}" integrity="${H}" crossorigin="anonymous"></script>`, CSP("script-src 'self'"))).includes('csp'));
+});
+
+test('jsDelivr by package path: a bare host is refused, a path covers only its package', () => {
+  const tag = `<script src="${LIB}" integrity="${H}" crossorigin="anonymous"></script>`;
+  assert.deepEqual(rules(page(tag)), []);
+  for (const bare of ['https://cdn.jsdelivr.net', 'https://cdn.jsdelivr.net/', 'cdn.jsdelivr.net'])
+    assert.ok(rules(page('', CSP(`script-src 'self' ${bare}`))).includes('csp'), bare);
+  assert.ok(rules(page('', `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'">`)).includes('csp'), 'in any directive');
+  assert.ok(rules(page(tag, CSP("script-src 'self' https://cdn.jsdelivr.net/npm/other@1.2.3/"))).includes('csp'), "another package's path does not cover it");
+  assert.ok(cspAllows([PKG], LIB));
+  assert.ok(!cspAllows([PKG], 'https://cdn.jsdelivr.net/npm/lib@1.2.4/dist/lib.min.js'), 'another version');
+  assert.ok(cspAllows(['https://cdn.jsdelivr.net/npm/lib@1.2.3/dist/lib.min.js'], LIB), 'an exact file');
+  assert.ok(!cspAllows(['https://cdn.jsdelivr.net/npm/lib@1.2.3/dist/lib.js'], LIB));
+  assert.ok(cspAllows(['https://cdnjs.cloudflare.com'], 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'), 'a host without a path');
+  assert.ok(!cspAllows(["'self'", 'https:', "'sha256-x'"], LIB), 'keywords and schemes are not host sources here');
+});
+
+test('libraries loaded by code, not tags, are covered by the CSP of their pages (hls.js, satellite.js, the Cesium workers)', () => {
+  const policy = p => parseCsp(cspMeta(read(p)).policy);
+  for (const [p, f] of [['globe.html', 'src/globe/cams.js'], ['open-overwatch.html', 'src/map/feeds.js'], ['india/index.html', 'india/india.js'], ['india/hi/index.html', 'india/india.js']]) {
+    const urls = cdnUrlsIn(read(f)); assert.ok(urls.length, f);
+    for (const u of urls) assert.ok(cspAllows(policy(p).get('script-src'), u), `${p}: script-src does not cover ${u} (${f})`);
+  }
+  const base = read('globe.html').match(/CESIUM_BASE_URL = '([^']+)'/)[1], g = policy('globe.html');
+  for (const dir of ['script-src', 'worker-src', 'child-src']) assert.ok(cspAllows(g.get(dir), base + 'Workers/createGeometry.js'), `globe.html ${dir}: Cesium's workers`);
+  assert.ok(cspAllows(g.get('style-src'), base + 'Widgets/widgets.css'));
 });
 
 test('inline scripts are allowed by hash, and --csp keeps the list in step', () => {

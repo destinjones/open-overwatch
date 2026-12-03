@@ -203,6 +203,8 @@ the optimistic one (recent Venus to early Mars; K2-18 b and both Teegarden plane
 - `systemZones`: a catalogue system's two zones (the stored hz, and hz_opt or one computed from teff and lum).
   `zoneOf`: 'habitable', 'optimistic' or '' for a planet's orbit. `zoneCounts`, `zoneWords`: the card's
   "3 (1 in the habitable zone, 1 more in the optimistic zone)".
+- `exoPlanetName(host, suffix, common)`: a planet's label and search aliases: the system's common name with the
+  planet's letter ("Kepler-90 b" for the archive's KOI-351 b), or the archive's whole name when it is not the host's.
 
 ### `storytext.js`
 
@@ -1465,19 +1467,25 @@ opens the globe there with a pin. Used by app.
 ### `a11ycheck.js`
 
 A small accessibility check over a page's HTML (names, alt text, labels, ids, contrast of the page's own colour
-tokens…): `test/a11y.test.mjs` runs it on every page, `brand/tools/a11y_check.mjs` from the command line. Used by tools.
+tokens, Devanagari outside lang="hi", a live region around a clock a timer rewrites, buttons and chips faded under
+0.7 opacity…): `test/a11y.test.mjs` runs it on every page, `brand/tools/a11y_check.mjs` from the command line. Used
+by tools.
 
 - `checkHtml`: errors and warnings for a page. `parseHtml`, `parseAttrs`, `walk`, `textOf`, `contrast`, `luminance`,
   `rootTokens`.
+- `timerTargets`: the ids inline scripts rewrite from a setInterval. `cssRules`, `opacityOf`, `isControlSelector`:
+  the faint-control rule's pieces (the test also runs them over every stylesheet under src/).
 
 ### `sricheck.js`
 
 The supply-chain check over a page's HTML: CDN tags pinned to exact versions with integrity and crossorigin attributes,
-import-map integrity entries, and a Content-Security-Policy `<meta>` whose script-src names the CDN origins and the
-hash of every inline script. `test/sri.test.mjs` runs it on every page, `brand/tools/sri.mjs` from the command line
-(and rewrites the hashes). Used by tools.
+import-map integrity entries, and a Content-Security-Policy `<meta>` whose script-src covers the CDN files (jsDelivr
+by package path: a bare `cdn.jsdelivr.net` in any directive is refused) and the hash of every inline script.
+`test/sri.test.mjs` runs it on every page, `brand/tools/sri.mjs` from the command line (and rewrites the hashes).
+Used by tools.
 
-- `checkPage`: problems on one page. `withCspHashes`: the page with script-src's hashes brought up to date.
+- `checkPage`: problems on one page. `cspAllows`: whether a source list lets a URL load (host sources with path
+  prefixes, as browsers match them). `BARE_JSDELIVR`: the refused bare jsDelivr source. `withCspHashes`: the page with script-src's hashes brought up to date.
 - `cdnTags`, `importMaps`, `inlineScripts`, `scripts`, `cspMeta`, `parseCsp`, `cdnUrlsIn`, `scriptText`, `isCdn`,
   `isExact`, `EXACT`, `CDN_HOSTS`, `EVAL_OK` (the pages allowed 'unsafe-eval': the globe, for Cesium's Knockout).
 

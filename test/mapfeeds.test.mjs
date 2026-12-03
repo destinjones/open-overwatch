@@ -101,16 +101,11 @@ test('slow-changing files may come from the browser cache; live feeds stay no-st
   assert.match(UTIL, /cache = 'no-store'/, 'Net.fetch still defaults to no-store');
 });
 
-test('GDACS geometry: episodes gone from the list are dropped, at most 24 kept', () => {
-  const Kept = lift(block(FEEDS, 'class KeptGeometry extends Map'), 'KeptGeometry');
-  const k = new Kept(); for (const id of ['1/1', '1/2', '2/7']) k.set(id, { id });
-  k.used.clear(); k.has('1/2'); k.get('1/2'); k.get('2/7');
-  const prune = /if \(!gdacsDown\) (for \(const k of \[\.\.\.gdacsKept\.keys\(\)\]\) if \(!gdacsKept\.used\.has\(k\)\) gdacsKept\.delete\(k\);)/.exec(FEEDS);
-  assert.ok(prune, 'pruned only when GDACS answered');
-  new Function('gdacsKept', prune[1])(k);
-  assert.deepEqual([...k.keys()], ['1/2', '2/7']);
-  assert.match(FEEDS, /if \(what === 'GDACS'\) gdacsDown = true/);
-  assert.match(FEEDS, /GDACS_KEEP = 24/); assert.match(FEEDS, /while \(gdacsKept\.size > GDACS_KEEP\) gdacsKept\.delete\(gdacsKept\.keys\(\)\.next\(\)\.value\)/);
+test('GDACS geometry: a plain Map that loadCyclones bounds with core/cyclones.js pruneKept, as on the globe', () => {
+  assert.match(FEEDS, /const gdacsKept = new Map\(\);/);
+  assert.match(FEEDS, /loadCyclones\(\{[^;]*kept: gdacsKept/);
+  assert.doesNotMatch(FEEDS, /GDACS_KEEP|KeptGeometry|gdacsKept\.delete/, 'no prune of its own');
+  assert.match(readFileSync(new URL('../src/core/cyclones.js', import.meta.url), 'utf8'), /pruneKept\(kept, current\);/, 'loadCyclones prunes the cache it is given');
 });
 
 test('ocean cards: a DART reading is re-read after 5 min and a tide after 10; a failed read is retried on a later opening', () => {

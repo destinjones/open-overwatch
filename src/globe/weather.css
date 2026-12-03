@@ -1,7 +1,7 @@
 /* Weather 2.0 (weather.js, wind.js): the model switch, the legend, the point readout and the side-by-side bar. */
 .wx-models{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 8px}
 .wx-models span{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:2px}
-.wx-models .chipbtn{opacity:.55;padding-top:4px;padding-bottom:4px} .wx-models .chipbtn.on{opacity:1;border-color:#ffc46b;color:#ffc46b}
+.wx-models .chipbtn{color:var(--faint);padding-top:4px;padding-bottom:4px} .wx-models .chipbtn.on{border-color:#ffc46b;color:#ffc46b} /* the models not chosen: a fainter colour that still passes 4.5:1, not opacity (core/a11ycheck.js faint-control) */
 .wx-legend{display:grid;gap:6px;margin-top:8px} .wx-legend:empty{display:none}
 .wx-leg{display:grid;grid-template-columns:1fr;gap:2px}
 .wx-leg-t{font:500 10px/1.2 var(--mono);color:var(--dim)}

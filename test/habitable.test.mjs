@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KOPPARAPU, seff, habitableZone, systemZones, zoneOf, zoneCounts, zoneWords } from '../src/core/habitable.js';
+import { KOPPARAPU, seff, habitableZone, systemZones, zoneOf, zoneCounts, zoneWords, exoPlanetName } from '../src/core/habitable.js';
 
 const root = new URL('../', import.meta.url);
 const E = JSON.parse(readFileSync(new URL('data/solar/exoplanets.json', root)));
@@ -67,4 +67,25 @@ test('habitable zone: about 291 catalogue planets in the optimistic zone, 190 of
   assert.equal(habitable, flagged, 'the conservative count is the catalogue\'s own in_HZ flags');
   assert.ok(habitable >= 180 && habitable <= 200, `${habitable}`);
   assert.ok(habitable + optimistic >= 280 && habitable + optimistic <= 300, `${habitable + optimistic}`);
+});
+
+test('exoplanet names: Kepler-90 planets carry its common name, the archive designation stays searchable', () => {
+  assert.deepEqual(exoPlanetName('KOI-351', 'b', 'Kepler-90'), { name: 'Kepler-90 b', aliases: ['KOI-351 b'] });
+  assert.deepEqual(exoPlanetName('KOI-351', 'Kepler-90 i', 'Kepler-90'), { name: 'Kepler-90 i', aliases: [] });
+  // every planet of the system in the shipped catalogue: eight, b to i, none named after KOI-351
+  const names = sys('KOI-351').pl.map(p => exoPlanetName('KOI-351', p[0], 'Kepler-90').name).sort();
+  assert.deepEqual(names, 'bcdefghi'.split('').map(l => 'Kepler-90 ' + l));
+  assert.deepEqual(exoPlanetName('Proxima Cen', 'b', 'Proxima Centauri'), { name: 'Proxima Centauri b', aliases: ['Proxima Cen b'] });
+  assert.deepEqual(exoPlanetName('TRAPPIST-1', 'e'), { name: 'TRAPPIST-1 e', aliases: [] });
+  // the archive's whole name when it is not the host's; a component letter stays a suffix; a TOI candidate joins on
+  assert.equal(exoPlanetName("Barnard's star", 'Barnard b').name, 'Barnard b');
+  assert.equal(exoPlanetName('HD 39091', 'pi Men c').name, 'pi Men c');
+  assert.equal(exoPlanetName('GJ 411', 'HD 95735 c').name, 'HD 95735 c');
+  assert.equal(exoPlanetName('GJ 229', 'A c').name, 'GJ 229 A c');
+  assert.equal(exoPlanetName('HU Aqr', 'AB b').name, 'HU Aqr AB b');
+  assert.equal(exoPlanetName('TOI-4527', '.01').name, 'TOI-4527.01');
+  // the view uses it and keeps the old key, so shared links to KOI-351 planets still open them
+  const view = readFileSync(new URL('src/solar/exoplanets.js', root), 'utf8');
+  assert.match(view, /exoPlanetName\(s\.host, suffix, COMMON\.get\(s\.host\)\)/);
+  assert.match(view, /key = 'exop:' \+ s\.host \+ ' ' \+ suffix/);
 });

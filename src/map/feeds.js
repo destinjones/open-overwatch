@@ -99,10 +99,9 @@ ${Detail.kv([['Max winds', s.kt ? `${s.kt} kt · ${fmt.n(s.kt * 1.852)} km/h` : 
 <p style="font-size:12px;color:var(--ink-dim);line-height:1.45">${f && f.cone.length ? (f.coherent ? 'The white cone is where the centre will probably be over the next days (about 2 times in 3); wind, rain and surge reach well outside it.' : 'The forecast cone is being updated: shown again with the next advisory.') : 'The past track, not a forecast.'}${f && f.winds.length ? ' Shaded now: tropical-storm (yellow), 50 kt (orange) and hurricane-force (red) winds.' : ''} Official forecasts and warnings: your national weather service.</p>
 <div class="actions"><button class="btn small" data-do="fly" data-lat="${num(s.lat)}" data-lon="${num(s.lon)}" data-z="6">Center</button></div><hr class="sep">${Detail.links(links)}</div>`;
 };
-// GDACS geometry per event/episode (an episode never changes), kept between loads; get() notes which keys a load used,
-// so the episodes that are gone are dropped after it (a storm gets a new episode with each advisory), and at most 24 stay
-class KeptGeometry extends Map { used = new Set(); get(k) { this.used.add(k); return super.get(k); } }
-const gdacsKept = new KeptGeometry(), GDACS_KEEP = 24;
+// GDACS geometry per event/episode (an episode never changes), kept between loads; loadCyclones bounds it with
+// core/cyclones.js pruneKept, as on the globe (the current episodes stay, older ones go first, at most 24)
+const gdacsKept = new Map();
 // [lon, lat] → [lat, lon], continuous across the date line; every shape of one storm takes the copy nearest the storm's
 // longitude, so a cone, a wind ring or a past-track segment that starts on the other side of 180 stays in the same world copy
 const ll = (path, ref) => unwrap(path, ref);
@@ -119,10 +118,7 @@ function drawForecast(f, ref) {
 }
 feed(lyStorms, { interval: 1200, errorInterval: 1800, fetch: async () => {   // EONET + NHC + NOAA forecasts + GDACS, merged per storm (core/cyclones.js, as on the globe)
   const nhc = Relay.available || !!Relay.wrap(NHC_CURRENT);   // NHC's list: the helper, or the website's public relay
-  let gdacsDown = false; gdacsKept.used.clear();
-  const list = await loadCyclones({ json: (url, o = {}) => Net.json(url, { timeout: o.timeout || 30000 }), nhc, kept: gdacsKept, warn: (what, e) => { if (what === 'GDACS') gdacsDown = true; Log.warn(`${what}: ${e.message}`); } });
-  if (!gdacsDown) for (const k of [...gdacsKept.keys()]) if (!gdacsKept.used.has(k)) gdacsKept.delete(k);   // GDACS's list answered: episodes not in it are over
-  while (gdacsKept.size > GDACS_KEEP) gdacsKept.delete(gdacsKept.keys().next().value);   // oldest first
+  const list = await loadCyclones({ json: (url, o = {}) => Net.json(url, { timeout: o.timeout || 30000 }), nhc, kept: gdacsKept, warn: (what, e) => Log.warn(`${what}: ${e.message}`) });
   gStorms.clearLayers(); World.storms = list; const items = [];
   const nhcCopy = Relay.viaCopy(NHC_CURRENT) ? ['nhc'] : [];
   for (const s of list) {
