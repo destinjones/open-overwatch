@@ -104,7 +104,7 @@ city page exists once a site build has run with the city in `data/cities.json`, 
   System view from NASA JPL Horizons tracks (`data/solar/spacecraft.json`, `brand/tools/make_spacecraft.py`); the
   Moon and Mars orbiters fly Moon- or Mars-centred orbits. The page names where each track ends, and
   `test/india.test.mjs` warns two weeks before a "now" link (Chandrayaan-2, Aditya-L1) runs past its track. Chandrayaan-2's
-  track ends 2026-11-26 and Aditya-L1's 2027-01-19: before 2026-11-12, rerun
+  track ends 2026-12-28 and Aditya-L1's 2027-02-18 (fetched 2026-12-02): before 2026-12-14, rerun
   `python brand/tools/make_spacecraft.py --only "Chandrayaan-2,Aditya-L1"` (a few Horizons requests) and republish.
   Past the end, the missions list says "No position after <date>: this copy of the JPL Horizons track ends there" rather than "mission over".
 - **Air quality**: modelled (CAMS via Open-Meteo), not CPCB stations; the page points to CPCB, IMD and NCS for anything

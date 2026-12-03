@@ -24,7 +24,7 @@ programmer would enjoy reading, not three big HTML files.
 - [x] `docs/DATA_SOURCES.md` (every feed: what, licence, refresh, accuracy)
 - [ ] Refresh ISRO spacecraft tracks before they run out (Chandrayaan-2 2026-11-26, Aditya-L1 2027-01-19): `python brand/tools/make_spacecraft.py --only "Chandrayaan-2,Aditya-L1"` (JPL Horizons, public domain); test/india.test.mjs warns two weeks ahead.
       Re-fetched on 2026-10-21: Horizons revised Chandrayaan-2 on 2026-10-20 (tracking through 2026-10-18, a prediction to 2026-11-27 10:00 TDB), so
-      its track now ends 2026-11-26 (was 2026-11-08); Aditya-L1's still ends 2027-01-19 (Horizons to 2027-01-21). Next refresh before 2026-11-12
+      its track now ends 2026-11-26 (was 2026-11-08); Aditya-L1's still ends 2027-01-19 (Horizons to 2027-01-21). Re-fetched again on 2026-12-02 with Hera: Chandrayaan-2 now ends 2026-12-28 (Horizons predicts about a month ahead), Aditya-L1 2027-02-18, Hera 2027-01-10. Next refresh before 2026-12-14
       and republish (Aditya-L1 before 2027-01-05). If Chandrayaan-2 is not extended again, the owner picks where the India page's main button goes
       instead (Aditya-L1 or the Moon). BepiColombo's track ends 2027-04-09
 - [x] Honest README with a demo clip (README.md: brand/clip/zoom-preview.webp and the 30 s MP4)
@@ -371,7 +371,9 @@ Round 2 (2026-10-10, local):
       stubbed (CelesTrak refused, fixtures in e2e/support/feeds.mjs), main controls driven, share links both ways, phone
       layouts (Pixel 7), five picture checks against small thumbnails; its own CI job (docs/TESTING.md)
 - [x] Fixed on the way: the 2D map's "3D globe" button lost the view on a middle-click
-- [ ] At 1366x820 the globe's zoom pad covers the right end of the band (Measure, Eclipses, Solar system ↗)
+- [x] At 1366x820 the globe's zoom pad covers the right end of the band (Measure, Eclipses, Solar system ↗)
+      (2026-12-02: the pad already sat above the band since v0.9.2.17; e2e/globe.spec.mjs now checks the two boxes
+      never overlap at 1200, 1366 and 1500 px wide; off CONTRIBUTING.md's good first issues)
 - [x] The 2D map's phone bar buttons are 37.5 px tall in v0.9.2.14: under the 44-48 px a finger wants. Fixed on
       rebuild: 44 px (open-overwatch.html `#mobilebar button`; e2e/phone.spec.mjs checks 44; off CONTRIBUTING.md's
       good first issues and test/docs.test.mjs since 2026-10-17)
@@ -444,7 +446,10 @@ Round 2 (2026-10-10, local):
 - [ ] Owner, outside the repo: point the Hindi Meta ads at `india/hi/` (the URL is in docs/INDIA.md), and reword the
       Instagram bio and first post, which still mention planes
 - [ ] brand/tools/make_cards.mjs still makes an "11,737 planes" card: new copy or retire it; don't post it as it is
-- [ ] Kepler-90's planet cards keep the archive's designations (KOI-351 ...): an alias per planet would fix it
+- [x] Kepler-90's planet cards keep the archive's designations (KOI-351 ...): an alias per planet would fix it.
+      Fixed 2026-12-02: core/habitable.js exoPlanetName labels them Kepler-90 b..i (and Proxima Centauri b, d; the archive's whole names such as "Barnard b"
+      without the host in front), the archive's designation stays a search alias and the `exop:` key is unchanged
+      (test/habitable.test.mjs; off CONTRIBUTING.md's good first issues)
 - [ ] Solar System lines: Earth's is the Earth-Moon barycentre's orbit (up to ~4,700 km from Earth's centre); a comet
       within PARABOLIC of e = 1 is placed as a parabola (core/comets.js), a little off its line; Moon-centred mission
       tracks jump up to ~5,000 km at orbit burns (core/craft.js; a later local start for Chandrayaan-2 needs a new
@@ -453,10 +458,12 @@ Round 2 (2026-10-10, local):
 - [ ] A public page (and an MCP tool) saying which feeds are stale or failing (deferred from the audit, product-6)
 - [x] Credits, licence lists, privacy notices and claims brought into line with the code and the upstream terms
       (attribution and docs package: Esri, OSM links, OpenSky's paper, non-commercial list, NOTICE, home-page a11y)
-- [ ] Left from that package (files owned elsewhere that round): the OSM link in src/globe/osmbuildings.js's credit
+- [x] Left from that package (files owned elsewhere that round): the OSM link in src/globe/osmbuildings.js's credit
       and the 2D map's Setup "Base maps" row (src/map/setup.js); OpenSky's paper in the 2D map's Setup sources panel.
       The file:// boot message on open-overwatch.html is done (round 3, 2D map phones); the Devanagari rule moved to
       the a11ycheck item under "Audit 2 and round 3"
+      Done 2026-12-02: the OSM link in the osmbuildings credit, OSM and OpenTopoMap links in the Setup "Base maps" row,
+      and OpenSky's line in the Setup sources says "non-commercial research; cite Schäfer et al., IPSN 2014" as about.html does
 - [x] README promotion (readme package, round 3): one-line install / run per platform, a comparison table with
       Stellarium Web, NASA Eyes, Flightradar24, Celestia, KeepTrack.space and gods-eye-view, "Why not just use X?", the
       /sky/ city pages and /teach/ in the feature list; CONTRIBUTING.md's good first issues are the four drafted for
@@ -487,25 +494,37 @@ Round 2 (2026-10-10, local):
       package agent): the relay (relay/: the LIMITER rate limit, `t=` only on stills within 10 minutes), the MCP Worker
       (mcp-worker/: the dateline areas and honest answers reach claude.ai users only then) and a new .mcpb into Claude
       Desktop
-- [ ] One CSP sweep: each page's bare `cdn.jsdelivr.net` becomes per-package path prefixes (script-src on every page;
+- [x] One CSP sweep: each page's bare `cdn.jsdelivr.net` becomes per-package path prefixes (script-src on every page;
       globe.html also in style-src, worker-src and child-src), and src/core/sricheck.js flags a bare jsDelivr host (audit 2 security2-r1-5, deferred until the
       packages merged)
-- [ ] Checker rules deferred by audit 2 (src/core/a11ycheck.js): an aria-live container holding text a timer rewrites;
+      Done 2026-12-02: jsDelivr by package path on every page (cesium, hls.js, satellite.js, three, model-viewer at their
+      pinned versions; the globe's style-src, worker-src and child-src too); sricheck.js refuses a bare jsDelivr host in
+      any directive and matches path prefixes as browsers do (`cspAllows`); test/sri.test.mjs also checks the libraries
+      code loads (hls.js, India's satellite.js, Cesium's workers) against their pages' CSP
+- [x] Checker rules deferred by audit 2 (src/core/a11ycheck.js): an aria-live container holding text a timer rewrites;
       Devanagari text whose nearest `lang` is not "hi" (test/attribution.test.mjs checks four pages only); opacity
       below 0.7 on buttons and chips
-- [ ] The 2D map's CSP: add `ws://localhost:* ws://127.0.0.1:*` to connect-src for older WebKit (the download's
+      Done 2026-12-02: rules lang-part, live-timer (setInterval targets in the page's own scripts, or a clock or countdown
+      by its id or class: an approximation, module files are not read) and faint-control (page styles and style
+      attributes; test/a11y.test.mjs also runs it over every stylesheet under src/). It found the weather model chips
+      (src/globe/weather.css, opacity .55): now var(--faint)
+- [x] The 2D map's CSP: add `ws://localhost:* ws://127.0.0.1:*` to connect-src for older WebKit (the download's
       aisstream socket relies on 'self' matching ws: on the same host)
+      Done 2026-12-02 (open-overwatch.html connect-src)
 - [ ] MCP areas, left from round 3: the US territories (Puerto Rico, Guam, American Samoa, the Virgin Islands) are not
       in data/borders.json; `plate_readers` tiles only the USA's main box (mcp/osm.mjs areaBox), so it
       misses Alaska and Hawaii (`military_areas` turns away any area wider than 150 km); fires in Alaska use the plain circle (mcp/fires.mjs); answers for Alaska and
       Chukotka say "within N km of" (mcp/words.mjs where) for an area wider than that circle; measure round-the-world
       areas against the Worker's 10 ms free-plan CPU (offCoast on thousands of Alaskan quakes)
-- [ ] mcp/reentry.mjs still promises a flat ±25%: say "usually ±25%, wider when the two drag estimates disagree", as
+- [x] mcp/reentry.mjs still promises a flat ±25%: say "usually ±25%, wider when the two drag estimates disagree", as
       both views' cards do
-- [ ] src/globe/launches.js keeps its own precise(): use core/launches.js preciseLaunch (precise() only upper-cases LL2's
+      Done 2026-12-02: header, tool description and answer (test/globecards.test.mjs checks all three)
+- [x] src/globe/launches.js keeps its own precise(): use core/launches.js preciseLaunch (precise() only upper-cases LL2's
       precision, so a long name such as "Hour", "Minute" or "Second" gets "—" in the globe's launch list but a countdown
       in Earth now, where precisionCode maps it to HR/MIN/SEC); src/map/feeds.js keeps its own GDACS prune
       (GDACS_KEEP): use core/cyclones.js pruneKept, as the globe does
+      Done 2026-12-02: the globe imports preciseLaunch (test/launches.test.mjs); the 2D map leaves its GDACS cache to
+      loadCyclones' pruneKept (test/mapfeeds.test.mjs)
 - [ ] Apophis's faint point in the packed asteroid file and click-picking (src/solar/smallbodies.js pickAsteroid) use
       the SBDB elements, so from 2029 that point drifts away from Apophis's own dot
 - [ ] Gunung Barujari has no height (a Wikidata height with no unit has no normalised value; make_volcanoes.py): a
