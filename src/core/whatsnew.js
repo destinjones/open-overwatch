@@ -16,6 +16,15 @@ export const MAX_LINES = 3;
  *  it is published). */
 export const RELEASES = Object.freeze([
   {
+    version: '0.9.2.19', date: '2026-12-02', title: 'A second debugging run: 40 more bugs fixed',
+    go: 'globe.html',
+    lines: [
+      'Eclipses on the globe open their shadow again, and near misses days ahead keep both satellites on screen.',
+      'Dwarf planets are lit in the Solar System, and Hera, Chandrayaan-2 and Aditya-L1 have fresh tracks.',
+      '40 bugs fixed across the globe, Solar System, 2D map, site and MCP server.',
+    ],
+  },
+  {
     version: '0.9.2.18', date: '2026-11-06', title: 'A full debugging run: 57 bugs fixed',
     go: 'globe.html',
     lines: [

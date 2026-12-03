@@ -8,6 +8,37 @@ file was built from.
 
 ## [Unreleased]
 
+## [0.9.2.19] - 2026-12-02
+
+A second debugging run: 40 more bugs fixed.
+
+### Fixed
+- Globe: picking an eclipse opens its shadow again (it did nothing); watching a near miss 6 to 7 days ahead keeps both
+  satellites; the near-miss card's buttons no longer lose clicks; the zoom buttons and keys step sensibly while following
+  something; Near misses, Flybys and Falling soon clear the old orbit line and country outline; "passed" flybys; layers
+  a near miss turns on show in the dock.
+- Solar System: dwarf planets and named asteroids are lit, not black; flying to a dwarf planet stops at the right
+  distance; eclipse and occultation bodies keep step with the Moon; comets stay when "Other" asteroids are off; no
+  passing through the Earth after a jump to an eclipse; the light-delay ghost, refocusing, live links pasted into an open
+  page, the picked asteroid's orbit line and the radio bubble card.
+- 2D map: live cards keep keyboard focus; single-key shortcuts are off under dialogs; Pause stops live transit and ship
+  polling; radio lists only stations the page can play, with escaped fields; satellite Center, "1 h 60 min", late road
+  distances, repeated shared drawings, glyph canvas on fractional-DPR screens and hover names for seven layers.
+- Site: the service worker's cache-first files are served from the cache while online and reach the page before the
+  cache write; the ISS line no longer shows NaN when its API fails; Pluto spins the right way; MGRS at 84°N.
+- MCP: cancelling one call no longer fails others sharing the same load; the free plan's prompts name only its tools;
+  the ship search says when it looked only at the nearest ships; re-entry windows are "usually ±25%"; old years in
+  times; relay `t=` keys.
+
+### Changed
+- Each page's CSP allows jsDelivr by package path instead of the whole host, and the SRI check refuses a bare host.
+- Three more accessibility checks (Hindi text without `lang="hi"`, ticking text in live regions, faint buttons); the
+  globe's weather model chips are now readable.
+- Kepler-90's planets read Kepler-90 b to i, Proxima's Proxima Centauri b and d; the globe's launch list counts down to
+  the hour, minute or second as Earth now does; the 2D map keeps finished storm tracks as the globe does; credits link
+  OpenStreetMap and OpenTopoMap and cite OpenSky's paper.
+- Hera, Chandrayaan-2 and Aditya-L1 tracks re-fetched from JPL Horizons (now to 2027-01-10, 2026-12-28, 2027-02-18).
+
 ## [0.9.2.18] - 2026-11-06
 
 A full debugging run: 57 bugs fixed.
