@@ -38,7 +38,7 @@ jobs:
       # the rest of the site deploy without the city pages (the generator moves its folder into place only when done), so
       # every step of the city pages carries continue-on-error: an npm outage only leaves out the ISS line (the generator
       # runs without satellite.js) and the runner's own Node stands in if setup-node fails.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         continue-on-error: true
         with:
           node-version: 22
