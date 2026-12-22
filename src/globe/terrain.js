@@ -105,7 +105,9 @@ export const Terrain = {
     if (!on) { if (this.on) { this.on = false; viewer.terrainProvider = flat; for (const fn of listeners) fn(false); } return; }
     if (this.on) return;
     try {
-      provider = provider || await (pending = pending || C.CesiumTerrainProvider.fromUrl(resource(), { requestVertexNormals: true }));
+      // no vertex normals: with them Cesium lights the globe per vertex and stops honouring the imagery layers' dayAlpha and
+      // nightAlpha, so earth.js's night layers (city lights, the brightened Blue Marble) were painted over the day side too
+      provider = provider || await (pending = pending || C.CesiumTerrainProvider.fromUrl(resource(), { requestVertexNormals: false }));
       if (!want || this.on) return;   // switched off again while it loaded
       viewer.terrainProvider = provider; this.on = true;
       for (const fn of listeners) fn(true);

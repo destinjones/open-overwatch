@@ -17,6 +17,7 @@ const flag = iso => /^[A-Z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso].ma
 const big = n => n >= 1e12 ? (n / 1e12).toFixed(2) + ' trillion' : n >= 1e9 ? (n / 1e9).toFixed(1) + ' billion' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : fmt(n);
 
 const lines = scene.primitives.add(new C.PolylineCollection());
+const NEWS_FRESH_MS = 72 * 3600e3;
 let data = null, loading = null, news = new Map(), lastNews = 0, mirror;
 const mirrorNews = async () => mirror !== undefined ? mirror : (mirror = await fetchAsset('data/news.json', 'json').catch(() => null));   // the site build's copy (build_site.py)
 
@@ -74,7 +75,7 @@ export const Country = {
   after(o) {
     const q = Quakes.list.filter(k => k.lon != null && inCountry(o.border, k.lon, k.lat)), lh = Lighthouses.list.length ? Lighthouses.list.filter(l => inCountry(o.border, l.lon, l.lat)) : null;
     const top = q.reduce((a, b) => (b.mag > (a ? a.mag : -1) ? b : a), null);
-    const bits = [`${q.length} earthquake${q.length === 1 ? '' : 's'} in 24 h${top ? `, strongest M${top.mag.toFixed(1)}` : ''}`];
+    const bits = [!Quakes.answered && !q.length ? 'the USGS earthquake feed is not answering' : `${q.length} earthquake${q.length === 1 ? '' : 's'} in 24 h${top ? `, strongest M${top.mag.toFixed(1)}` : ''}`];
     if (lh) bits.push(`${fmt(lh.length)} lighthouses mapped`);
     const el = document.getElementById('cnNow'); if (el) el.innerHTML = `<h3>Right now</h3>${bits.map(b => `<div>${esc(b)}</div>`).join('')}`;
     const btn = document.getElementById('cnNewsBtn'); if (btn) btn.onclick = () => this.headlines(o);
@@ -87,7 +88,12 @@ export const Country = {
   /** English-language headlines from outlets in the country (GDELT: one request every few seconds, shared by all clicks). */
   async headlines(o) {
     const slot = () => document.getElementById('cnNews'); if (!slot() || this.current !== o) return;
-    const m = await mirrorNews(); if (m && m.countries[o.iso]) return this.showNews(o, m.countries[o.iso], (m.kept && m.kept[o.iso]) || m.t);   // a country the build carried over keeps its own time
+    // the site build's copy: a country it carried over keeps its own time. An empty or old list is no answer: ask GDELT, and
+    // show the old headlines (with their age) only when it doesn't reply
+    const m = await mirrorNews(), saved = m && m.countries && m.countries[o.iso], at = m && ((m.kept && m.kept[o.iso]) || m.t);
+    const copy = Array.isArray(saved) && saved.length ? saved : null;
+    if (copy && Date.now() - at < NEWS_FRESH_MS) return this.showNews(o, copy, at);
+    if (!slot() || this.current !== o) return;
     const key = o.iso, hit = news.get(key);
     if (hit && Date.now() - hit.t < 15 * 60e3) return this.showNews(o, hit.items);
     slot().innerHTML = '<h3>Headlines</h3><div class="note">Asking GDELT…</div>';
@@ -99,11 +105,11 @@ export const Country = {
       const t = await r.text(); let d; try { d = JSON.parse(t); } catch (e) { throw new Error(t.slice(0, 80)); }
       const items = (d.articles || []).map(a => ({ title: a.title, url: a.url, domain: a.domain, date: a.seendate })).filter(a => /^https?:\/\//.test(a.url));
       news.set(key, { t: Date.now(), items }); this.showNews(o, items);
-    } catch (e) { if (slot() && this.current === o) slot().innerHTML = '<h3>Headlines</h3><div class="note">GDELT is busy or unreachable (it allows one request every few seconds). <button class="chipbtn" id="cnNewsBtn">Try again</button></div>', document.getElementById('cnNewsBtn').onclick = () => this.headlines(o); }
+    } catch (e) { if (copy) this.showNews(o, copy, at); else if (slot() && this.current === o) slot().innerHTML = '<h3>Headlines</h3><div class="note">GDELT is busy or unreachable (it allows one request every few seconds). <button class="chipbtn" id="cnNewsBtn">Try again</button></div>', document.getElementById('cnNewsBtn').onclick = () => this.headlines(o); }
   },
   showNews(o, items, at) {
     const slot = document.getElementById('cnNews'); if (!slot || this.current !== o) return;
-    slot.innerHTML = `<h3>Headlines · English-language outlets, last ${at && Date.now() - at > 24 * 36e5 ? 'few days' : '24 h'}</h3>` + (items.length ? items.map(a => `<a class="cn-news" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(a.title)}</span><i>${esc(a.domain)}</i></a>`).join('') : '<div class="note">No English-language headlines found for this country in the last day.</div>')
+    slot.innerHTML = `<h3>Headlines · English-language outlets, ${at && Date.now() - at > NEWS_FRESH_MS ? 'an older copy' : `last ${at && Date.now() - at > 24 * 36e5 ? 'few days' : '24 h'}`}</h3>` + (items.length ? items.map(a => `<a class="cn-news" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(a.title)}</span><i>${esc(a.domain)}</i></a>`).join('') : '<div class="note">No English-language headlines found for this country in the last day.</div>')
       + `<div class="note">Headlines via GDELT${at ? `, collected ${Math.max(1, Math.round((Date.now() - at) / 36e5))} h ago` : ''}; each links to its publisher.</div>`;
   },
 };

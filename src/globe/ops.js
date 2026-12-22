@@ -147,7 +147,7 @@ function describe(o) {
 }
 /** Everything that could be boxed, with where it is now. */
 function* candidates() {
-  for (const s of Sats.list) if (s.pt && L[s.layer].on && !s.docked) yield [s, () => s.pt.position];
+  for (const s of Sats.list) if (s.pt && L[s.layer].on && !s.docked && !s.gone) yield [s, () => s.pt.position];
   if (!state.weather) for (const a of Air.map.values()) if (a.pt && airShown(a)) yield [a, () => a.pt.position];
   if (L.quakes.on) for (const q of Quakes.list) if (q.pt) yield [q, () => q.pt.position];
   if (L.storms && L.storms.on) for (const s of Storms.list) if (s.pt) yield [s, () => s.pt.position];

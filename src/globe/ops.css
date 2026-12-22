@@ -2,14 +2,14 @@
 #opsDet{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:none}
 
 /* ---- the rail: sensors, overlays, cockpit, mic */
-#opsRail{position:fixed;left:50%;top:80px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;z-index:5;max-width:calc(100% - 600px)}
+#opsRail{position:fixed;top:calc(80px + var(--ti));display:flex;gap:2px;padding:4px;z-index:5} /* left, right and width: "The layout" in globe.html */
 #opsRail button{min-width:44px;padding:0 8px;height:30px;flex:none;border-radius:8px;border:1px solid transparent;background:none;color:var(--dim);font:600 10px/1 var(--mono);letter-spacing:.08em;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #opsRail button:hover{color:var(--ink);border-color:var(--edge-dim)}
 #opsRail button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #opsRail [data-s].on{color:var(--accent);border-color:var(--edge);background:rgba(125,255,166,.07)}
 #opsRail [data-o].on{color:#04060a;background:var(--accent)}
 #opsRail .ops-t{color:var(--accent);font-weight:700;letter-spacing:.14em}
-#opsRail .ops-body{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+#opsRail .ops-body{display:flex;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none}
 #opsRail:not(.open) .ops-body{display:none}
 #opsRail:not(.open) .ops-t{width:auto;padding:0 10px}
 #opsRail .ops-sep{display:block;width:1px;margin:5px 4px;background:var(--edge-dim)}
@@ -54,7 +54,6 @@ body.ops-cockpit #opsHud .oh-ret{width:150px;height:150px}
 #voiceBubble b{display:block;margin-top:2px;color:var(--accent);font:500 12px/1.4 var(--mono)}
 
 /* ---- phones: the rail is a strip under the header, the HUD keeps to the edges */
-body.m #opsRail{top:calc(72px + env(safe-area-inset-top,0px));left:10px;transform:none;max-width:calc(100% - 20px)}
 body.m #opsRail .ops-body{overflow-x:auto;scrollbar-width:none}
 body.m #opsRail [data-o]{order:-2} body.m #opsRail .ops-sep{order:-1} /* overlays first: no swipe needed for HUD and the mic */
 body.m #opsRail button{width:auto;min-width:42px;padding:0 9px;height:34px;flex:none}

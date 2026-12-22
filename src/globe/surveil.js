@@ -3,7 +3,7 @@
 // (man_made=surveillance), loaded for the area in view once you are low enough (below ~25 km), from the public Overpass
 // API. Locations and tags only: no video, no plates. Where a camera's direction is tagged, a small wedge shows where it
 // points. Coverage is whatever volunteers have mapped: patchy, and labelled that way.
-import { C, esc } from './env.js';
+import { C, esc, toast } from './env.js';
 import { stamp, rep } from '../core/liveprov.js';
 import { scene, camera, camAGL } from './viewer.js';
 import { Terrain } from './terrain.js';
@@ -16,7 +16,7 @@ const MAX_H = 2.5e4, CELL = 0.05, MAX_CELLS = 16, GAP_MS = 4000;   // query 0.05
 const pts = scene.primitives.add(new C.PointPrimitiveCollection()), wedges = scene.primitives.add(new C.PolylineCollection());
 const COL = { alpr: '#ff4d5e', cam: '#c9a0ff' };   // lavender: live cameras (cams.js) are pink
 const cells = new Map();   // "x,y" -> 'loading' | 'done'
-let byId = new Map(), busy = false, last = 0, failed = 0;
+let byId = new Map(), busy = false, last = 0, failed = 0, wasOn = false;
 Terrain.onChange(() => { for (const o of byId.values()) { pts.remove(o.pt); if (o.wedge) wedges.remove(o.wedge); } byId = new Map(); cells.clear(); });   // re-seat: load again
 
 function tagsHtml(t) {
@@ -52,7 +52,7 @@ function trim(lat, lon) {
 }
 
 async function tick() {
-  if (!L.cctv.on || state.lookup || busy || camAGL() > MAX_H || performance.now() - last < GAP_MS || failed > 4) return;
+  if (!L.cctv.on || state.lookup || busy || camAGL() > MAX_H || performance.now() - last < GAP_MS) return;
   // the area around the reticle (a tilted view's rectangle runs to the horizon), sized by height: 1.5-12 km across
   const c = camera.pickEllipsoid(new C.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), C.Ellipsoid.WGS84) || camera.positionWC;
   const g = C.Cartographic.fromCartesian(c), lat = C.Math.toDegrees(g.latitude), lon = C.Math.toDegrees(g.longitude);
@@ -73,12 +73,19 @@ async function tick() {
     for (const [x, y] of pick) cells.set(x + ',' + y, 'done');
     trim(lat, lon);
     failed = 0; setCount('cctv', byId.size);
-  } catch (e) { console.warn('mapped cameras', e.message); for (const [x, y] of pick) cells.delete(x + ',' + y); failed++; last = performance.now() + failed * 8000; }
+  } catch (e) { console.warn('mapped cameras', e.message); for (const [x, y] of pick) cells.delete(x + ',' + y);
+    // further apart each time, then every 5 minutes; said once per outage, on the third failure in a row
+    failed++; last = performance.now() + (failed < 5 ? failed * 8000 : 5 * 60e3);
+    if (failed === 3 && L.cctv.on) toast('The OpenStreetMap camera search is not answering right now; retrying', 4000);
+  }
   busy = false;
 }
 
 export const Surveil = {
   get list() { return [...byId.values()]; },
-  apply() { const on = L.cctv.on && !state.lookup; for (const o of byId.values()) { o.pt.show = on; if (o.wedge) o.wedge.show = on; } if (on) tick(); },
+  apply() { const on = L.cctv.on && !state.lookup; for (const o of byId.values()) { o.pt.show = on; if (o.wedge) o.wedge.show = on; }
+    if (L.cctv.on && !wasOn && failed) { failed = 0; last = 0; }   // switched on again: ask at once, whatever failed before
+    wasOn = L.cctv.on; if (on) tick();
+  },
 };
 setInterval(tick, 1500);

@@ -7,7 +7,7 @@
 // The band's "Earth now", the E key or a #go=now link open it; on phones it is a sheet that folds down to its title
 // while you look at the globe. The sums and the charts are src/core/earthnow.js (tested); this file only fetches
 // what isn't loaded yet, lays it out and wires the buttons. Nothing is fetched or timed while the panel is closed.
-import { C, $, esc, fmt, toast, store, getJSON, PHONE, EMBED } from './env.js';
+import { C, $, esc, fmt, toast, store, getJSON, PHONE, compact, EMBED } from './env.js';
 import { camera } from './viewer.js';
 import { L, syncDock } from './layers.js';
 import { state, hooks } from './state.js';
@@ -97,7 +97,7 @@ const failed = what => `<p class="nw-wait">${esc(what)} isn't reachable right no
 function quakesHtml(s24) {
   let h = '';
   if (!s24) h += waiting;
-  else if (!s24.count) h += '<p class="nw-wait">No M2.5+ quakes in the last 24 hours (or the USGS feed is not reachable).</p>';
+  else if (!s24.count) h += Quakes.answered ? '<p class="nw-wait">No M2.5+ quakes in the last 24 hours.</p>' : failed('The USGS earthquake feed');
   else {
     const q = s24.strongest;
     h += row(() => { layerOn('quakes'); fly(q.lon, q.lat, 2.2e6, () => select(q)); },
@@ -235,12 +235,12 @@ async function showExtreme(label, p, words, kind, color, x) {
   // phone its panel takes the bottom of the screen: this sheet closes, and weather's own readout says what is there.
   const set = Weather.sets[kind];
   if (set && !set.on) set.on = true;
-  if (PHONE) Now.close();
+  if (compact()) Now.close();
   if (!Weather.on) { document.querySelectorAll('#band .go').forEach(b => b.classList.toggle('on', b.dataset.go === 'weather')); await Weather.open(); }
   else { Weather.build(); Weather.show(); }
   if (!Weather.on) return;   // weather data unreachable: weather mode said so and closed
-  fly(p.lon, p.lat, 4.5e6, () => { if (!PHONE) select(o); Weather.readout({ lat: p.lat, lon: p.lon }); });
-  if (PHONE) toast(`${label} on Earth now: ${words}, ${latLonWords(p.lat, p.lon)} (${x.model} model)`, 6000);
+  fly(p.lon, p.lat, 4.5e6, () => { if (!compact()) select(o); Weather.readout({ lat: p.lat, lon: p.lon }); });
+  if (compact()) toast(`${label} on Earth now: ${words}, ${latLonWords(p.lat, p.lon)} (${x.model} model)`, 6000);
 }
 
 const chartCache = { q: {}, kp: '', launches: '' };
@@ -304,7 +304,7 @@ function build() {
   body = $('#nwBody');
   $('#nwX').onclick = () => Now.close();
   $('#nwRe').onclick = () => refresh(true);
-  $('#nwFold').onclick = () => { if (PHONE || el.classList.contains('peek')) Now.fold(!el.classList.contains('peek')); };
+  $('#nwFold').onclick = () => { if (compact() || el.classList.contains('peek')) Now.fold(!el.classList.contains('peek')); };
   body.addEventListener('click', e => {
     const t = e.target.closest('[data-qtab]');
     if (t) { tab.quakes = t.dataset.qtab; if (tab.quakes === 'month' && !chartCache.q.month) loadMonth().then(() => render(data)); render(data); return; }
@@ -326,7 +326,7 @@ export const Now = {
     if (!el) build();
     opener = document.activeElement;
     el.classList.remove('peek'); $('#nwFold').setAttribute('aria-expanded', 'true');
-    el.classList.add('show'); document.body.classList.add('nw-open');
+    el.classList.add('show'); document.body.classList.add('nw-open'); $('#dock').classList.remove('open');   // compact: they share a slot
     refresh().catch(e => console.warn('earth now', e));
     clearInterval(timer);
     timer = setInterval(() => {   // countdowns every second... only while showing, visible and unfolded; the rest every 5 minutes
@@ -346,7 +346,7 @@ export const Now = {
   toggle() { this.on ? this.close() : this.open(); },
   /** Phones: fold the sheet down to its title (so the globe shows) or open it again. Desktop: nothing (it sits at the side). */
   fold(down = true) {
-    if (!el || !PHONE) return;
+    if (!el || (down && !compact())) return;
     el.classList.toggle('peek', down); $('#nwFold').setAttribute('aria-expanded', String(!down));
   },
   refresh: () => refresh(),

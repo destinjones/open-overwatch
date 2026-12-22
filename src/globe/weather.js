@@ -271,7 +271,7 @@ export const Weather = {
    *  anyone asks. Layer properties matter (alpha below 1 is a shader flag), so they match the real ones. */
   prewarm() {
     if (this.warmed || this.on || state.weather || Earth.hidden) return; this.warmed = true;
-    const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';   // RGBA 0,0,0,0: the layers' alpha is 0.9, so any colour here would tint the whole Earth
     const layers = []; let frames = 0;
     const off = viewer.scene.postRender.addEventListener(() => {
       frames++;
@@ -366,7 +366,7 @@ export function initWeather() {
   document.body.append(el);
   el.querySelector('.x').onclick = () => Weather.close();
   $('#wxPlay').onclick = () => Weather.play(!Weather.playing);
-  $('#wxSlider').oninput = e => { Weather.play(false); Weather.set(+e.target.value); };
+  $('#wxSlider').oninput = e => { const v = +e.target.value; Weather.play(false); Weather.set(v); };   // read first: play(false) writes the old frame back into the slider
   $('#wxSets').onclick = e => { const b = e.target.closest('[data-set]'); if (!b) return; const s = Weather.sets[b.dataset.set]; s.on = !s.on; b.classList.toggle('on', s.on); b.setAttribute('aria-pressed', String(s.on)); Weather.show(); };
   $('#wxModels').onclick = e => {
     const b = e.target.closest('[data-model],[data-compare]'); if (!b) return;

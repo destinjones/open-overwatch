@@ -6,7 +6,7 @@
 // the WGS84 ellipsoid (Vincenty, within a millimetre) and areas on it (within 0.001%). Band → Measure, the M key, or by
 // voice ("measure from Paris to Berlin", "outline France", "clear the drawing"). Nothing leaves the browser except
 // place names for voice (Photon, like a typed search) and the two ends of a "by road" request (OSRM).
-import { C, $, esc, toast, PHONE, EMBED, store } from './env.js';
+import { C, $, esc, toast, PHONE, compact, onCompact, EMBED, store } from './env.js';
 import { viewer, scene, camera, globe } from './viewer.js';
 import { state, hooks } from './state.js';
 import { release } from './follow.js';
@@ -393,7 +393,7 @@ export const Measure = {
     root.querySelector('#msFinish').disabled = !this.cur; root.querySelector('#msUndo').disabled = root.querySelector('#msClear').disabled = root.querySelector('#msCopy').disabled = !this.shapes.length;
     // phones, while a tool is armed: one slim strip above the dock, the shape in hand (or what to tap) in two lines, Undo,
     // Finish and ▴ for the rest (the whole card, then a compact one, still covered ~40% of an iPhone's Safari viewport)
-    const slim = PHONE && !!this.mode && !this.expanded, more = root.querySelector('#msMore');
+    const slim = compact() && !!this.mode && !this.expanded, more = root.querySelector('#msMore');
     root.classList.toggle('ms-slim', slim);
     more.innerHTML = slim ? UP_ICON : 'Less'; more.setAttribute('aria-label', slim ? 'Show the tools and everything drawn' : 'Show less'); more.hidden = !this.mode;
     root.querySelector('#msUndo').innerHTML = slim ? UNDO_ICON : 'Undo';
@@ -407,7 +407,7 @@ export const Measure = {
     if (c.length === 1) { camera.flyTo({ destination: C.Cartesian3.fromDegrees(c[0][0], c[0][1] - 0.012, 1800), orientation: { heading: 0, pitch: C.Math.toRadians(-45), roll: 0 }, duration: 1.8 }); return; }
     // framed clear of the card: it covers the right of a desktop and the bottom of a phone
     const r = C.Rectangle.fromCartesianArray(c.map(x => cart(x))), w = C.Rectangle.computeWidth(r), h = r.north - r.south, pad = Math.max(w, h) * 0.25 + 2e-4;
-    const south = pad + (PHONE && cardMine() ? Math.max(h, w * 0.5) * (this.mode && !this.expanded ? 0.35 : 1.4) : 0), east = pad + (!PHONE && cardMine() ? w * 0.4 : 0);
+    const south = pad + (compact() && cardMine() ? Math.max(h, w * 0.5) * (this.mode && !this.expanded ? 0.35 : 1.4) : 0), east = pad + (!compact() && cardMine() ? w * 0.4 : 0);
     camera.flyTo({ destination: new C.Rectangle(r.west - pad, Math.max(-1.5, r.south - south), r.east + east, Math.min(1.5, r.north + pad)), duration: 2 });
   },
   /** A distance arrow's trip by road (OSRM, car): drawn in green beside the straight line. */
@@ -592,6 +592,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); Measure.finish(); Measure.update(); }
   else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); Measure.undo(); Measure.update(); }
 });
+onCompact(() => Measure.update());   // the slim strip is for the compact layout only
 // labels and corners are drawn on top of everything (they would hide in hills): those on the far side of the Earth hide
 setInterval(() => {
   if (!ds.show || !Measure.shapes.length) return;

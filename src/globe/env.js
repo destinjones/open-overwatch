@@ -6,8 +6,14 @@ export { esc } from '../core/format.js';
 import { PUBLIC_RELAY, onPublishedSite, publicRelayable, relayUrl, relayRefused, markNotCarried, carried } from '../core/relay.js';
 export { carried };
 export const fmt = n => n == null || Number.isNaN(n) ? '—' : Math.round(n).toLocaleString('en-US');
-// a narrow window, or a touch screen whose short side is phone-sized (a phone held sideways is wider than 820 px)
+// how much to load and draw, decided once: a narrow window, or a touch screen whose short side is phone-sized (a phone held sideways is wider than 820 px)
 export const PHONE = matchMedia('(max-width: 820px)').matches || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
+/** Which layout is on, live: turning a tablet or resizing a window changes it. The same condition as the compact block in
+ *  globe.html and now.css; body.m follows it (mobile.js). */
+export const COMPACT = '(max-width:820px),(pointer:coarse) and (max-height:599px)';
+const compactMq = matchMedia(COMPACT);
+export const compact = () => compactMq.matches;
+export const onCompact = fn => compactMq.addEventListener('change', () => fn(compactMq.matches));
 /** Inside someone else's page (#embed=1): no toasts about location or reminders, just the globe. */
 export const EMBED = /[#&?]embed=1\b/.test(location.href);
 if (EMBED) document.body.classList.add('embed');

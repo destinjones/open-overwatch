@@ -56,7 +56,7 @@
 .oo-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 /* skip link: off screen until a keyboard lands on it */
-.oo-skip{position:fixed;left:12px;top:-60px;z-index:var(--oo-z-overlay);padding:10px 14px;border-radius:var(--oo-r-sm);background:var(--oo-accent);color:var(--oo-on-accent);
+.oo-skip{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:-60px;z-index:var(--oo-z-overlay);padding:10px 14px;border-radius:var(--oo-r-sm);background:var(--oo-accent);color:var(--oo-on-accent);
   font:600 var(--oo-fs-sm)/1 var(--oo-font-mono);text-decoration:none;box-shadow:var(--oo-shadow-1)}
 .oo-skip:focus{top:calc(10px + env(safe-area-inset-top,0px))}
 
@@ -67,7 +67,7 @@ html.oo-kbd :focus-visible{box-shadow:0 0 0 4px rgba(4,6,10,.75)}
 
 /* the top bar: offline, back online, a new version */
 /* left and right both set with an auto margin centre it at its own width; left:50% would squeeze it to half the screen */
-.oo-bar{position:fixed;left:10px;right:10px;margin:0 auto;width:fit-content;top:calc(10px + env(safe-area-inset-top,0px));z-index:100001;
+.oo-bar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));margin:0 auto;width:fit-content;top:calc(10px + env(safe-area-inset-top,0px));z-index:100001;
   display:flex;align-items:center;gap:8px;max-width:560px;padding:8px 8px 8px 14px;border-radius:12px;
   background:var(--oo-glass);border:1px solid var(--oo-line-glass);box-shadow:var(--oo-shadow-2);color:var(--oo-ink);
   font:500 13px/1.35 var(--oo-font-body);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -85,7 +85,8 @@ html:has(.site-nav) .oo-bar{top:calc(var(--oo-nav-h) + 8px + env(safe-area-inset
 .oo-install[hidden]{display:none!important}
 
 /* "What's new": once after an update (src/app/pwa.js); a corner card, never a blocking dialog */
-.oo-new{position:fixed;left:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:100001;width:min(360px,calc(100% - 20px));box-sizing:border-box;
+.oo-new{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:100001;width:min(360px,calc(100% - 20px));box-sizing:border-box;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;
   padding:14px 14px 12px;border-radius:14px;background:var(--oo-glass);border:1px solid rgba(125,255,166,.35);box-shadow:var(--oo-shadow-2);
   color:var(--oo-ink);font:14px/1.4 var(--oo-font-body);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .oo-new h2{margin:0 28px 2px 0;color:var(--oo-accent);font:600 12px/1.2 var(--oo-font-mono);letter-spacing:.08em;text-transform:uppercase}
@@ -97,10 +98,10 @@ html:has(.site-nav) .oo-bar{top:calc(var(--oo-nav-h) + 8px + env(safe-area-inset
 .oo-new-x:hover{color:var(--oo-ink)}
 
 /* first-run touch hints */
-#ooHints{position:fixed;inset:0;z-index:100002;display:flex;align-items:flex-end;justify-content:center;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));
+#ooHints{position:fixed;inset:0;z-index:100002;display:flex;align-items:flex-end;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
   background:rgba(2,4,8,.55);opacity:0;transition:opacity .22s}
 #ooHints.in{opacity:1} #ooHints.out{opacity:0}
-.oo-hints-card{width:min(420px,100%);padding:18px 18px 14px;border-radius:16px;background:rgba(8,12,18,.96);border:1px solid rgba(125,255,166,.22);
+.oo-hints-card{box-sizing:border-box;width:min(420px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:18px 18px 14px;border-radius:16px;background:rgba(8,12,18,.96);border:1px solid rgba(125,255,166,.22);
   box-shadow:0 16px 48px rgba(0,0,0,.55);color:var(--oo-ink);font:15px/1.4 var(--oo-font-body);transform:translateY(16px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 #ooHints.in .oo-hints-card{transform:none}
 .oo-hints-card h2{margin:0 0 10px;font:900 22px/1.05 var(--oo-font-display);letter-spacing:.05em;text-transform:uppercase}
@@ -110,7 +111,9 @@ html:has(.site-nav) .oo-bar{top:calc(var(--oo-nav-h) + 8px + env(safe-area-inset
 .oo-hints-card svg{flex:none;width:44px;height:44px;fill:none;stroke:var(--oo-ink-dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .oo-hints-card svg .f{fill:var(--oo-accent);stroke:none;opacity:.9}
 .oo-hints-card svg .ring{stroke:var(--oo-accent);opacity:.5}
-.oo-hints-ok{width:100%;min-height:46px;border:0;border-radius:11px;background:var(--oo-accent);color:var(--oo-on-accent);font:700 14px/1 var(--oo-font-mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.oo-hints-ok{position:sticky;bottom:0;width:100%;min-height:46px;border:0;border-radius:11px;background:var(--oo-accent);color:var(--oo-on-accent);font:700 14px/1 var(--oo-font-mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+/* a phone held sideways: two columns, so all of it shows */
+@media (max-height:440px) and (min-width:500px){.oo-hints-card{width:min(660px,100%);padding:14px 16px 12px} .oo-hints-card ul{grid-template-columns:1fr 1fr;gap:6px 14px} .oo-hints-card svg{width:36px;height:36px}}
 @keyframes oo-drag{0%,20%{transform:none}60%,100%{transform:translateX(12px)}}
 @keyframes oo-pa{0%,20%{transform:none}60%,100%{transform:translate(-5px,5px)}}
 @keyframes oo-pb{0%,20%{transform:none}60%,100%{transform:translate(5px,-5px)}}

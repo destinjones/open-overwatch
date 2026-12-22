@@ -25,10 +25,14 @@ function day(d) {
   return days.get(d);
 }
 export const Quakes = {
-  list: [], live: [], past: false, pastKey: '', all: [], warned: false,
+  live: [], heard: false, pastHeard: false, failed: false, liveFailed: false,   // liveFailed: the feed's own last word, kept through a trip to the past
+  /** False until USGS has answered for the time shown (the feed now, the catalogue in the past): an empty list is then not a zero. */
+  get answered() { return this.past ? this.pastHeard : this.heard; },
+  list: [], past: false, pastKey: '', all: [], warned: false,
   async load() {
     const em = emsc.load(emscAsk('2.5_day')), had = emsc.list;   // asked beside USGS, never waited for (it never rejects)
-    const doc = await getJSON(usgsUrl('2.5_day')), dataAt = usgsDataAt(doc);
+    let doc; try { doc = await getJSON(usgsUrl('2.5_day')); } catch (e) { this.liveFailed = true; if (!this.past) this.silent(); throw e; }
+    const dataAt = usgsDataAt(doc); this.heard = true; this.liveFailed = false; if (!this.past) this.failed = false;
     const live = this.live = parseUsgs(doc).map(q => stampQuake(q, { dataAt, emsc: had }));   // provenance: USGS at the summary's time, EMSC as a second word
     const mags = live.map(q => q.mag);   // before draw() sizes a missing magnitude as 0, which would then disagree with EMSC's
     if (!this.past) this.draw(this.live);
@@ -44,14 +48,16 @@ export const Quakes = {
     }
     setCount('quakes', list.length); hooks.updateStats();
   },
+  /** A request failed: with nothing from USGS to show, the layer's row says so. */
+  silent() { if (this.answered) return; this.failed = true; const el = document.getElementById('n-quakes'); if (el) el.textContent = 'no answer'; },
   /** Follow the clock: the live feed now, the catalogue in the past (called on every clock change and every second). */
   async sync() {
     const ms = Time.nowMs();
     if (!isPast(ms)) {
-      if (this.past) { this.past = false; this.pastKey = ''; retry.ok(); this.draw(this.live); hooks.historyChanged?.(); }
+      if (this.past) { this.past = false; this.pastKey = ''; retry.ok(); this.failed = false; this.draw(this.live); if (this.liveFailed) this.silent(); hooks.historyChanged?.(); }
       return;
     }
-    if (!this.past) { this.past = true; this.draw([]); }
+    if (!this.past) { this.past = true; this.pastHeard = this.failed = false; this.draw([]); }
     if (!L.quakes.on) return;   // no catalogue requests for a layer that is off
     const want = quakeDays(ms), key = want.join(',');
     if (key !== this.pastKey || retry.claim(key)) {
@@ -59,11 +65,12 @@ export const Quakes = {
       try {
         const lists = await Promise.all(want.map(day));
         if (this.pastKey !== key || !this.past) return;   // the clock moved on meanwhile
-        retry.ok();
+        retry.ok(); this.pastHeard = true; this.failed = false;
         const seen = new Set(); this.draw(lists.flat().filter(q => !seen.has(q.id) && seen.add(q.id)));
       } catch (e) {
         console.warn('quake catalogue', e);
         if (this.pastKey === key) retry.failed(key);   // keep the key: the same days are asked again only after the wait
+        if (this.pastKey === key && this.past) { this.pastHeard = false; this.draw([]); this.silent(); }
         if (!this.warned) { this.warned = true; toast('The USGS earthquake catalogue could not be reached; retrying', 3500); }
         return;
       } finally { this.loading = false; }

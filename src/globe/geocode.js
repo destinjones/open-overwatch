@@ -33,8 +33,9 @@ export async function photon(q, limit = 5, near = null) {
       const p = f.properties || {}, [lon, lat] = (f.geometry && f.geometry.coordinates) || [];
       if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
       const where = [p.city !== p.name ? p.city : null, p.state !== p.name ? p.state : null, p.country !== p.name ? p.country : null].filter(Boolean);
+      // an osm_value nobody flies by (Tokyo is a "province") gives way to Photon's own type ("city"), which sets the height
       const ext = Array.isArray(p.extent) && p.extent.length === 4 && p.extent.every(Number.isFinite) ? p.extent : null;
-      return { name: String(p.name || p.street || 'Unnamed place'), sub: [typeName(p), ...where].filter(Boolean).join(' · '), lon, lat, type: p.osm_value || p.type || '', extent: ext };
+      return { name: String(p.name || p.street || 'Unnamed place'), sub: [typeName(p), ...where].filter(Boolean).join(' · '), lon, lat, type: TYPES[p.osm_value] ? p.osm_value : p.type || p.osm_value || '', extent: ext };
     }).filter(Boolean);
     cache.set(key, out); return out;
   } finally { clearTimeout(t); }

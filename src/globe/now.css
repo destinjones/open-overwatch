@@ -1,7 +1,7 @@
 /* "Earth now" (src/globe/now.js): a panel on the left on desktops (the layer dock steps aside while it is open), a sheet
    above the bottom dock on phones that folds down to its title. Colours come from the page's variables; each section
    sets --c, which its rows and charts (currentColor) pick up. */
-#now{position:fixed;left:14px;top:84px;width:360px;max-height:calc(100% - 190px);display:none;flex-direction:column;z-index:4;padding:0;overflow:hidden}
+#now{position:fixed;left:var(--sl);top:calc(84px + var(--ti));width:360px;max-height:calc(100% - 190px - var(--ti));display:none;flex-direction:column;z-index:4;padding:0;overflow:hidden}
 #now.show{display:flex}
 body.nw-open #dock{display:none}
 body.lookup #now,body.embed #now{display:none!important}
@@ -31,14 +31,14 @@ body.lookup #now,body.embed #now{display:none!important}
 .nw-tab{border:1px solid var(--edge-dim);background:none;border-radius:7px;padding:4px 8px;font:500 10.5px/1 var(--mono);letter-spacing:.06em;color:var(--dim)}
 .nw-tab.on{color:var(--c);border-color:currentColor}
 .nw-chart-box{margin:4px 6px 0;color:var(--c)}
-.nw-chart{display:block;height:74px;overflow:visible}
+.nw-chart{display:block;height:74px;max-width:340px;overflow:visible} /* it stretches to its box: in a sheet as wide as a tablet the numbers were twice as wide as high */
 .nw-chart text{font-family:var(--mono)}
 .nw-cd{font-variant-numeric:tabular-nums}
 @media (forced-colors:active){.nw-chart rect{fill:CanvasText}.nw-row{border-color:CanvasText}}
 @media (prefers-reduced-motion:reduce){#now{transition:none}}
 /* phones: a sheet above the bottom dock; folded, only the title bar shows */
-@media (max-width:820px){
-  #now{left:10px;right:10px;width:auto;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-height:min(62dvh,560px);border-radius:16px}
+@media (max-width:820px),(pointer:coarse) and (max-height:599px){
+  #now{border-radius:16px} /* where it sits: "The layout" in globe.html */
   #now.peek .nw-body{display:none}
   #now.peek{max-height:none}
   .nw-fold{cursor:pointer}
@@ -49,7 +49,6 @@ body.lookup #now,body.embed #now{display:none!important}
   .nw-chips .nw-row{min-height:36px}
   .nw-tab{padding:8px 10px}
   #now .x,.nw-btn{font-size:22px;padding:8px 12px}
-  body.nw-open #card.show{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
 /* desktops: the destination band grew past 1,600 px wide (it was cut off at both ends): keep it clear of the navigation
    pad on the right and let it scroll sideways instead */

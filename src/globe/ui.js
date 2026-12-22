@@ -22,7 +22,7 @@ export function updateStats() {
   const { air, mil } = Air.counts(), heard = Air.answered;   // — until a feed has answered (on the website, none can: no 0 posing as data)
   setText($('#sAir'), heard.air ? fmt(air) : '—'); setText($('#sMil'), heard.mil ? fmt(mil) : '—');
   let sats = 0; for (const s of Sats.list) if (L[s.layer].on && !s.gone) sats++;   // counted, not filtered into an 18,000-long array
-  setText($('#sSat'), fmt(sats)); setText($('#sQk'), fmt(Quakes.list.length));
+  setText($('#sSat'), fmt(sats)); setText($('#sQk'), Quakes.answered ? fmt(Quakes.list.length) : '—');
 }
 // ---- time bar
 const NARROW = matchMedia('(max-width: 480px)');

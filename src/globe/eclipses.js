@@ -130,12 +130,16 @@ function hud(first) {
   const g = e.greatest, card = $('#card');
   if (!first && !card.classList.contains('show')) { stop(true); return; }   // Esc closed the card: back to live time, no hidden card redrawn twice a second
   if (!first && !card.querySelector('[data-ecl]')) return;   // another card took over: the shadow keeps running, the card is theirs
+  const now = fmtUtc(Time.nowMs());
+  // twice a second only the two changing texts are rewritten (as conjunctions.js): replacing the whole card would swap the
+  // buttons out from under a press and drop the keyboard's focus
+  if (!first) { for (const [id, t] of [['#eclNow', now], ['#eclWhere', where]]) { const d = $(id); if (d && d.textContent !== t) d.textContent = t; } return; }
   card.innerHTML = `<button class="x" aria-label="Close">×</button><div class="k" data-ecl style="--c:#ffd27a">${esc(KIND[e.type])} solar eclipse</div><h2>${esc(new Date(e.date + 'T12:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }))}</h2><dl>
-    <dt>Now</dt><dd>${esc(fmtUtc(Time.nowMs()))}</dd><dt>Shadow</dt><dd>${esc(where)}</dd>
+    <dt>Now</dt><dd id="eclNow">${esc(now)}</dd><dt>Shadow</dt><dd id="eclWhere">${esc(where)}</dd>
     ${g.s.center ? `<dt>Greatest</dt><dd>${esc(latlon(g.s.center))} · ${esc(fmtUtc(msFromJd(e.jd0 + g.m / 1440)))}</dd><dt>${e.type === 'annular' ? 'Ring of fire' : 'Totality'}</dt><dd>${Math.floor(e.duration / 60)} min ${e.duration % 60} s at greatest · shadow ~${Math.round(e.width)} km across</dd>` : ''}</dl>
     <p class="note">Sun and Moon from NASA JPL Horizons, minute by minute; the shadow is computed live. Black: where the Sun is fully covered; dashed: the edge of the partial eclipse.</p>
     <div class="acts"><button class="chipbtn" id="eclBack">All eclipses</button><button class="chipbtn" id="eclLive">Back to live</button></div>`;
-  if (first) card.classList.add('show');
+  card.classList.add('show');
   card.querySelector('.x').onclick = close; $('#eclBack').onclick = () => { stop(false); openList(); }; $('#eclLive').onclick = close;
 }
 

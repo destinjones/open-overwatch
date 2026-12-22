@@ -24,6 +24,7 @@ function ensureFrame() {
   frame = document.createElement('iframe');
   frame.src = 'solar.html?embed=1'; frame.title = 'Solar System';
   Object.assign(frame.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', border: '0', zIndex: 60, opacity: '0', pointerEvents: 'none', transition: `opacity ${FADE_MS}ms ease`, background: 'transparent' });
+  frame.inert = true;   // out of the Tab order while it is hidden
   document.body.appendChild(frame);
 }
 
@@ -37,7 +38,7 @@ function enter() {
   const M = fixedMatrix(viewer.clock.currentTime);
   S.embed.enterFromGlobe({ offset: toEcliptic(camera.positionWC, M), dir: toEcliptic(camera.directionWC, M), up: toEcliptic(camera.upWC, M), fovy: camera.frustum.fovy,
     live: Time.live, jd: Time.jd(), rate: Time.rate / 86400 });   // the Solar System's clock runs in days per second
-  frame.style.pointerEvents = 'auto'; frame.style.opacity = '1'; frame.focus();
+  frame.inert = false; frame.style.pointerEvents = 'auto'; frame.style.opacity = '1'; frame.focus();
   setTimeout(() => { viewer.useDefaultRenderLoop = false; busy = false; }, FADE_MS);   // only one renderer draws at a time
   return true;
 }
@@ -52,6 +53,8 @@ function leave(s) {
   camera.setView({ destination: toFixed(s.offset, M), orientation: { direction: toFixed(s.dir, M), up: toFixed(s.up, M) } });
   scene.requestRender();
   frame.style.opacity = '0'; frame.style.pointerEvents = 'none';
+  try { frame.contentDocument.activeElement?.blur?.(); } catch (e) { /* not reachable: the next two are enough */ }
+  frame.blur(); frame.inert = true; window.focus();   // the globe's shortcuts hear the keyboard again
   setTimeout(() => { solar()?.embed.pause(); busy = false; }, FADE_MS);
 }
 

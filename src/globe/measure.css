@@ -25,7 +25,7 @@ body.m .ms-list{max-height:24vh}
 .ms-now{display:none}
 #msMore{display:none} body.m #msMore{display:inline-flex}
 /* phones while a tool is armed: the card is one slim strip just above the dock (the shape in two lines, Undo, Finish, ▴) */
-#card:has(> #msCard.ms-slim){padding:5px 6px 5px 12px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#card:has(> #msCard.ms-slim){padding:5px 6px 5px 12px}
 #msCard.ms-slim > :not(.ms-acts){display:none!important}
 #msCard.ms-slim .ms-acts{margin:0;flex-wrap:nowrap;align-items:center;gap:4px}
 #msCard.ms-slim .ms-full{display:none!important}
@@ -36,6 +36,5 @@ body.m .ms-list{max-height:24vh}
 #msCard.ms-slim #msUndo{order:1} #msCard.ms-slim #msFinish{order:2;color:#ffd45c} #msCard.ms-slim #msMore{order:3}
 #msCard.ms-slim #msUndo,#msCard.ms-slim #msMore{min-width:40px;justify-content:center;padding:8px;color:var(--ink)}
 #msCard.ms-slim #msFinish{padding:8px 9px}
-body:has(#msCard.ms-slim) #toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 body.lookup #msTip{display:none!important}
 @media (pointer:coarse){ .ms-x{font-size:22px;padding:4px 10px} .ms-name{padding:4px 0} }

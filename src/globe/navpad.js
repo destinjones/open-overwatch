@@ -2,7 +2,7 @@
 // On-screen navigation for desktops (phones get the dock in mobile.js): zoom in / out, a compass that shows where north
 // is and snaps the view north-up and level, top-down, and "reset view" for when you are lost. Keys: + and - zoom,
 // N north up, T top-down, R reset to the whole Earth. Zoom, north and top-down all work from wherever the camera is.
-import { C, $, PHONE, toast } from './env.js';
+import { C, $, compact, onCompact, toast } from './env.js';
 import { camera, camHeight } from './viewer.js';
 import { state, hooks } from './state.js';
 import { Follow } from './follow.js';
@@ -13,7 +13,7 @@ import { Share } from './share.js';
 const MAX_H = 5.9e8;   // the camera stops at 6e8 (viewer.js)
 
 export function initNavpad() {
-  if (PHONE) return;
+  if (compact()) { let built = false; onCompact(on => { if (!on && !built) { built = true; initNavpad(); } }); return; }   // a tablet turned sideways gets it then
   const pad = document.createElement('div'); pad.id = 'navpad'; pad.className = 'glass';
   pad.innerHTML = `<button data-n="in" title="Zoom in  (+)" aria-label="Zoom in">+</button>
     <button data-n="out" title="Zoom out  (−)" aria-label="Zoom out">−</button>

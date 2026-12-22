@@ -54,7 +54,8 @@ export const Flight = {
     const q = parseFlightQuery(text);
     if (!q) return this.open('That doesn\'t look like a flight number, callsign, registration or hex code.');
     this.query = q; this.stop(); const run = this.run = (this.run || 0) + 1;
-    if ($('#flMsg')) $('#flMsg').textContent = 'Looking…';
+    // a shared link or the search box asks without the card: open it, so there is somewhere to answer
+    if ($('#card').classList.contains('show') && $('#flForm')) $('#flMsg').textContent = 'Looking…'; else this.open('Looking…');
     let r = [...Air.map.values()].find(x => matchesFlight(x, q));
     if (RELAY) r = (await lookup(q).catch(() => null)) || r;
     if (run !== this.run) return;   // a newer search took over

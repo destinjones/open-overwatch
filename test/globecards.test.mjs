@@ -137,7 +137,7 @@ test('re-entry corridor: unselected when its card goes', () => {
 // ---- tab order, contrast, copy
 test('a closed card is hidden once it has slid out, on desktop and phone', () => {
   assert.match(css, /#card:not\(\.show\)\{visibility:hidden;transition:transform \.35s [^;]*,visibility 0s \.35s\}/);
-  const phone = css.match(/#card\{left:10px;right:10px;[^}]*\}/)[0];
+  const phone = css.match(/#card\{transform:translateY\(160%\)[^}]*\}/)[0];
   assert.doesNotMatch(phone, /transition|visibility/, 'the phone rule keeps the shared transition');
 });
 

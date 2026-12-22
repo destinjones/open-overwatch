@@ -1,8 +1,8 @@
 /* World radio tuner (src/globe/radio.js): a glass panel with an analog dial. Desktop: above the destination band;
    phones (body.m): full width above the bottom dock. */
-#rdTuner{--rd:#ff6fd8;position:fixed;left:50%;bottom:84px;width:min(500px,calc(100vw - 28px));transform:translate(-50%,18px);padding:9px 12px 8px;z-index:5;
+#rdTuner{--rd:#ff6fd8;position:fixed;bottom:96px;transform:translateY(18px);padding:9px 12px 8px;z-index:5;
   opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1);user-select:none;-webkit-user-select:none}
-#rdTuner.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#rdTuner.show{opacity:1;transform:none;pointer-events:auto}
 #rdTuner .rd-head{display:flex;align-items:center;gap:10px;margin:0 0 6px}
 #rdTuner .rd-head b{font:700 12px/1 var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--rd)}
 #rdTuner .rd-scan{flex:1;min-width:0;font:500 10px/1 var(--mono);letter-spacing:.08em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -46,12 +46,9 @@
 body:has(#wx.show) #rdTuner{display:none}
 body.lookup #rdTuner,body.embed #rdTuner{display:none!important}
 
-/* phones: full width above the bottom dock; the card and toasts move up while the tuner is open */
-body.m #rdTuner{left:10px;right:10px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateY(18px);padding:8px 10px 7px}
-body.m #rdTuner.show{transform:none}
+/* phones: finger-sized. Where it sits, and the card and toasts above it: "The layout" in globe.html */
+body.m #rdTuner{padding:8px 10px 7px}
 body.m #rdTuner .rd-step{min-width:42px;height:36px} body.m #rdTuner .rd-play{min-width:48px;height:36px}
 body.m #rdTuner .rd-dial{height:70px}
-body.m #dock.open ~ #rdTuner,body.m:has(#dock.open) #rdTuner,body.m:has(.m-sheet.show) #rdTuner{opacity:0;pointer-events:none}
-body.m.rd-open #card{bottom:calc(244px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 330px)}
-body.m.rd-open #toast{bottom:calc(248px + env(safe-area-inset-bottom,0px))}
+body.m:has(.m-sheet.show) #rdTuner{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#rdTuner,#rdTuner .rd-needle,#rdTuner .rd-tag{transition:none}}

@@ -118,7 +118,11 @@ PRESETS.conj = () => Conj.openList();
 PRESETS.reentry = () => Reentry.openList();
 PRESETS.lookup = () => { hooks.clearPresets(); LookUp.enter(); };
 PRESETS.eclipses = () => Eclipses.openList();
-PRESETS.weather = () => Weather.toggle();
+// the last one opened wins: time travel covers the weather strip, so Weather closes it (its panel; the clock is weather.js's business)
+PRESETS.weather = () => {
+  if (TimeTravel.open) { TimeTravel.close(); document.querySelector('#band [data-go="weather"]')?.classList.add('on'); if (Weather.on) return; }
+  Weather.toggle();
+};
 PRESETS.tour = () => { hooks.clearPresets(); Tour.start(); };
 PRESETS.flybys = () => { hooks.clearPresets(); Flybys.openList(); };
 Tonight.use({   // the globe's own feeds for the Tonight card (tonight.html wires light versions of the same)

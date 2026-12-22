@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Destin Jones. Open Overwatch, MIT License (see LICENSE and NOTICE).
 // Phone controls for the 3D globe: a bottom dock (Explore, Layers, Time, Look up, North) with sheets that slide up,
-// in place of the long scrolling destination band and the six tiny time buttons. Built only when PHONE is true, so
-// desktops never see it. It adds no logic of its own: every button clicks the control that already exists
+// in place of the long scrolling destination band and the six tiny time buttons. body.m turns it on, and follows the
+// window (env.js compact): built the first time the layout is compact, put away when a tablet turns back. It adds no logic of its own: every button clicks the control that already exists
 // (#band [data-go], #btnDock, #timebar), so presets, look-up and time stay in one place.
-import { $, PHONE, toast } from './env.js';
+import { $, compact, onCompact, toast } from './env.js';
 import { camera } from './viewer.js';
 import { state, hooks } from './state.js';
 import { Follow } from './follow.js';
 import { Share } from './share.js';
+import { Now } from './now.js';
 
 const PLACES = {
   now: ['Earth now', 'Quakes, storms, fires, launches, aurora right now'],
@@ -18,8 +19,18 @@ const PLACES = {
 const RATES = [[-3600, '« 1 h/s'], [0, '❚❚ Pause'], [1, '▶ Live'], [60, '› 1 min/s'], [600, '» 10 min/s'], [3600, '⏩ 1 h/s']];
 
 export function initMobile() {
-  if (!PHONE) return;
-  document.body.classList.add('m');
+  let leave = null;
+  const set = on => {
+    document.body.classList.toggle('m', on);
+    if (on) leave ||= build(); else leave?.();
+    if (Now.on) Now.fold(false);
+  };
+  if (compact()) set(true);
+  onCompact(set);
+}
+
+/** Builds the dock and its sheets; returns what closes them when the layout goes wide again. */
+function build() {
   const band = $('#band'), timebar = $('#timebar');
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -33,7 +44,7 @@ export function initMobile() {
   const tab = k => dock.querySelector(`[data-tab="${k}"]`);
   const sync = () => {   // which tab looks pressed
     tab('explore').classList.toggle('on', open === 'explore'); tab('time').classList.toggle('on', open === 'time');
-    tab('layers').classList.toggle('on', $('#dock').classList.contains('open'));
+    tab('layers').classList.toggle('on', $('#dock').classList.contains('open')); tab('layers').setAttribute('aria-expanded', String($('#dock').classList.contains('open')));
   };
   const close = () => { open = null; sheet.classList.remove('show'); scrim.classList.remove('show'); sync(); };
 
@@ -67,19 +78,26 @@ export function initMobile() {
     if (share) { Share.copy(); close(); return; }
     if (e.target.closest('[data-embed]')) { Share.copyEmbed(); close(); return; }
     if (e.target.closest('[data-snap]')) { close(); hooks.snapshot(); return; }   // the picture is the canvas only: the closing sheet isn't in it
-    if (go) { band.querySelector(`[data-go="${go.dataset.go}"]`).click(); close(); }
+    if (go) {   // one thing at a time: Earth now would lie over whatever opens next, a card over Earth now and Weather
+      if (go.dataset.go !== 'now') { if (Now.on) Now.close(); }
+      if (/^(now|weather)$/.test(go.dataset.go)) hooks.closeCard?.();
+      $('#dock').classList.remove('open');
+      band.querySelector(`[data-go="${go.dataset.go}"]`).click(); close();
+    }
     else if (rate) { timebar.querySelector(`[data-rate="${rate.dataset.rate}"]`).click(); setTimeout(() => open === 'time' && render(), 50); }
     else if (now) { $('#tLive').click(); setTimeout(() => open === 'time' && render(), 50); }
   });
   scrim.addEventListener('click', close);
-  $('#timebar').addEventListener('click', e => { if (!e.target.closest('[data-rate],#tLive') && open !== 'time') { close(); show('time'); } });   // tap the clock
+  $('#timebar').addEventListener('click', e => { if (compact() && !e.target.closest('[data-rate],#tLive') && open !== 'time') { close(); show('time'); } });   // tap the clock
   new MutationObserver(sync).observe($('#dock'), { attributes: true, attributeFilter: ['class'] });
+  // ...and folds Earth now down to its title
   let cardShown = $('#card').classList.contains('show');   // ...and a card that opens (a tap on the globe, Search, Tonight) closes the dock
-  new MutationObserver(() => { const now = $('#card').classList.contains('show'); if (now && !cardShown) $('#dock').classList.remove('open'); cardShown = now; })
+  new MutationObserver(() => { const now = $('#card').classList.contains('show'); if (now && !cardShown) $('#dock').classList.remove('open'); if (now && !cardShown && Now.on && compact()) Now.fold(); cardShown = now; })
     .observe($('#card'), { attributes: true, attributeFilter: ['class'] });
   setInterval(() => {   // keep the clock in the time sheet moving, in place (replacing the buttons would eat a tap in progress)
     if (open !== 'time') return; const h = sheet.querySelector('.m-head'); if (!h) return;
     h.firstChild.textContent = $('#tNow').textContent; h.lastChild.textContent = $('#tMode').textContent;
     const cur = timebar.querySelector('[data-rate].on'); sheet.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', !!cur && +cur.dataset.rate === +b.dataset.rate));
   }, 1000);
+  return () => { close(); $('#dock').classList.remove('open'); };
 }

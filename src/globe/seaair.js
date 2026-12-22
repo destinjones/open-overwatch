@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Destin Jones. Open Overwatch, MIT License (see LICENSE and NOTICE).
 // Sea and air as pictures and a grid: sea-surface temperature (GHRSST MUR, daily, ~1 km, gap-free) and smoke and dust
-// (Suomi NPP OMPS's UV aerosol index, today's orbits) as NASA GIBS imagery layers with a legend made from GIBS's own
+// (NOAA-20 OMPS's UV aerosol index, today's orbits) as NASA GIBS imagery layers with a legend made from GIBS's own
 // colour maps; clicking the sea while one is on reads the value back from the tile's pixel. Air quality: the CAMS model's
 // current hour (PM2.5, PM10, ozone, NO2, the US and European AQI) from Open-Meteo on a grid over the view (OpenAQ's
 // station measurements need an API key since v3; this needs none). All keyless and sent with CORS.
@@ -11,7 +11,7 @@ import { L, setCount } from './layers.js';
 import { state, hooks } from './state.js';
 import { Earth } from './earth.js';
 import {
-  SEA_AIR_IMAGERY, gibsGeoUrl, gibsColormapUrl, gibsDomainUrl, parseGibsDomain, parseGibsColormap, colormapValue, legendStops, gibsPixel,
+  SEA_AIR_IMAGERY, gibsDayWords, gibsGeoUrl, gibsColormapUrl, gibsDomainUrl, parseGibsDomain, parseGibsColormap, colormapValue, legendStops, gibsPixel,
   aqUrl, parseAirQuality, aqiLook, aqGrid, aqRows, tempWords,
 } from '../core/ocean.js';
 
@@ -32,17 +32,16 @@ async function prepare(id) {
 let legendEl = null;
 function legend() {
   const on = Object.keys(img).filter(id => L[id].on && img[id].cm);
-  if (!on.length || state.lookup) { if (legendEl) legendEl.style.display = 'none'; return; }
-  if (!legendEl) { legendEl = document.createElement('div'); legendEl.id = 'seaLegend'; legendEl.setAttribute('role', 'note'); document.body.appendChild(legendEl);
-    Object.assign(legendEl.style, { position: 'fixed', right: PHONE ? '8px' : '72px', bottom: PHONE ? '150px' : '96px', zIndex: 5, background: 'rgba(8,14,22,.82)', border: '1px solid rgba(255,255,255,.12)', borderRadius: '8px', padding: '7px 10px', font: '11.5px/1.35 system-ui,sans-serif', color: '#e6edf3', maxWidth: PHONE ? '62vw' : '300px', pointerEvents: 'none' }); }
+  if (!on.length || state.lookup) { if (legendEl) legendEl.hidden = true; return; }
+  if (!legendEl) { legendEl = document.createElement('div'); legendEl.id = 'seaLegend'; legendEl.setAttribute('role', 'note'); document.body.appendChild(legendEl); }   // its look and place: #seaLegend in globe.html
   legendEl.innerHTML = on.map(id => {
     const spec = SEA_AIR_IMAGERY[id], s = img[id], stops = legendStops(s.cm, 12), unit = spec.unit ? ' ' + spec.unit : '';
     const grad = stops.map((x, i) => `${x.color} ${Math.round(i / (stops.length - 1) * 100)}%`).join(',');
     return `<div style="margin:2px 0 6px"><b>${esc(spec.name)}</b><div style="height:9px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(90deg,${grad})"></div>`
       + `<div style="display:flex;justify-content:space-between;color:#aebccb"><span>${esc(s.cm.minLabel || String(s.cm.min))}${esc(unit)}</span><span>${esc(String((s.cm.min + s.cm.max) / 2))}${esc(unit)}</span><span>${esc(s.cm.maxLabel || String(s.cm.max))}${esc(unit)}</span></div>`
-      + `<div style="color:#8b9bab">${esc(spec.source)}${s.date ? ' · ' + esc(s.date) : ''}</div></div>`;
+      + `<div style="color:#8b9bab">${esc(spec.source)} · ${esc(gibsDayWords(spec, s.date))}</div></div>`;
   }).join('') + '<div style="color:#8b9bab">Click the sea to read a value.</div>';
-  legendEl.style.display = 'block';
+  legendEl.hidden = false;
 }
 export const SeaImagery = {
   apply() {
@@ -70,12 +69,12 @@ hooks.seaAt = (lon, lat) => {
   const o = {
     kind: 'searead', lon, lat,
     cardHtml: () => `<div class="k" style="--c:#5fd3ff">NASA GIBS · the picture's value here</div><h2>${lat.toFixed(2)}°, ${lon.toFixed(2)}°</h2><div id="seaBody"><p class="note">Reading…</p></div>`
-      + '<div class="note" style="margin-top:8px">Read back from the colour of the map tile: each colour stands for a small range of values, so this is as precise as the picture (±0.1 °C for sea temperature). The sea temperature is a satellite analysis of yesterday before dawn: checked against the thermometers of 40 NOAA buoys on 2026-10-13 it read a median 0.5 °C cooler (−2.1 to +1.8 °C), as the afternoon sun warms the top metre. An aerosol index above about 1 means smoke or dust; 0.5 to 1 is haze.</div>',
+      + '<div class="note" style="margin-top:8px">Read back from the colour of the map tile: each colour stands for a small range of values, so this is as precise as the picture (±0.1 °C for sea temperature). The sea temperature is a satellite analysis of the hours before dawn on the day shown: checked against the thermometers of 40 NOAA buoys on 2026-10-13 it read a median 0.5 °C cooler (−2.1 to +1.8 °C), as the afternoon sun warms the top metre. An aerosol index above about 1.5 points to smoke or dust; lower values are weaker and can be haze.</div>',
     afterCard: async card => {
       const out = [];
       for (const id of ids) {
         const spec = SEA_AIR_IMAGERY[id];
-        try { const v = await SeaImagery.valueAt(id, lon, lat); out.push([spec.name, v ? (id === 'sst' ? tempWords(v.value) : v.value.toFixed(spec.digits)) + (v.date ? ` (${v.date})` : '') : 'no data here (land, ice, or a gap between orbits)']); }
+        try { const v = await SeaImagery.valueAt(id, lon, lat); out.push([spec.name, v ? (id === 'sst' ? tempWords(v.value) : v.value.toFixed(spec.digits)) + ` (${gibsDayWords(spec, v.date)})` : 'no data here (land, ice, or a gap between orbits)']); }
         catch (e) { out.push([spec.name, 'the tile did not load']); }
       }
       const b = card.querySelector('#seaBody'); if (b && state.selected === o) b.innerHTML = rows(out);

@@ -66,7 +66,7 @@ export const Reentry = {
     try { list = await this.compute(); } catch (e) { card.innerHTML = head + `<p class="note">${esc(e.message)}</p>`; card.querySelector('.x').onclick = () => this.close(); return; }
     if (id) { const p = list.find(x => x.id === String(id)); if (p) return this.show(p); }
     const now = Date.now();
-    const rows = list.slice(0, 80).map((p, i) => `<button class="cj" data-i="${i}" style="--c:${RED}"><b>${esc(when(p, now).replace(/^in /, ''))}</b><span>${esc(p.name)}${p.working ? '' : ' · debris'}</span><small>${esc(windowWords(p))} · ±${Math.round(p.fraction * 100)}%</small></button>`).join('');
+    const rows = list.slice(0, 80).map((p, i) => `<button class="cj" data-i="${i}" style="--c:${RED}"><b>${status(p, now) === 'window' ? 'open now' : esc(when(p, now).replace(/^in /, ''))}</b><span>${esc(p.name)}${p.working ? '' : ' · debris'}</span><small>${status(p, now) === 'window' ? esc(when(p, now).replace('window open · ', '')) + ' · ' : ''}${esc(windowWords(p))} · ±${Math.round(p.fraction * 100)}%</small></button>`).join('');
     card.innerHTML = head + `<p class="note">Predicted here from each object's public orbit (CelesTrak element sets) and the drag it is feeling now. ` +
       `Each window is usually ±${Math.round(WINDOW_FRACTION * 100)}% of the time it has left (the upper air swells and shrinks with the Sun), wider when the two drag estimates disagree. Satellites with fuel can still change course. ` +
       `${Sats.list.length ? `${list.length} of ${Sats.list.length.toLocaleString('en-US')} loaded objects.` : ''}</p>` +

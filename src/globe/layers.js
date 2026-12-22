@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Destin Jones. Open Overwatch, MIT License (see LICENSE and NOTICE).
 // The globe's layer switches (remembered per browser) and the dock that shows them.
-import { $, esc, fmt, store, PHONE, ON_SITE, RELAY } from './env.js';
+import { $, esc, fmt, store, PHONE, compact, ON_SITE, RELAY } from './env.js';
 import { hooks } from './state.js';
 
 // only the download's local helper relays the aircraft feeds (OpenSky's terms forbid passing its data on; adsb.lol
@@ -107,5 +107,15 @@ export function initDock({ bases, currentBase, onBase, quality, saver }) {
     }, 0));
     due.add(id);
   }
-  $('#btnDock').addEventListener('click', () => $('#dock').classList.toggle('open'));
+  // compact: the panel slides up (.open) in the slot the card and Earth now use, so those make way. Wide: it is there from
+  // the start and the button puts it away (.shut); Earth now covers it, so then the button brings it back
+  $('#btnDock').addEventListener('click', () => {
+    const dock = $('#dock'), now = document.body.classList.contains('nw-open');
+    if (now) $('#nwX')?.click();
+    if (compact()) { if (dock.classList.toggle('open')) hooks.closeCard?.(); }
+    else dock.classList.toggle('shut', now ? false : undefined);
+  });
+  // body's classes hide and show the panel too (Earth now, the compact layout): a11y.js watches only the panel's own
+  new MutationObserver(() => $('#btnDock').setAttribute('aria-expanded', String(getComputedStyle($('#dock')).display !== 'none')))
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }

@@ -195,7 +195,7 @@ function intro(msg = '') {
     ${msg ? `<p class="note warn">${esc(msg)}</p>` : ''}
     <div class="acts"><button class="chipbtn" id="tnLoc" style="color:#7dffa6">Use my location</button><button class="chipbtn" id="tnGreen">Try Greenwich</button></div>
     <form id="tnFind" role="search" style="margin-top:12px"><label for="tnQ" class="note" style="display:block;margin:0 2px 6px">Or another place: a town, an airport, an address</label>
-      <span style="display:flex;gap:6px"><input id="tnQ" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" style="flex:1;min-width:0;min-height:40px;padding:8px 10px;border-radius:9px;border:1px solid rgba(230,237,243,.16);background:rgba(230,237,243,.05);color:inherit;font:inherit"><button class="chipbtn" type="submit">Find</button></span></form>
+      <span style="display:flex;gap:6px"><input id="tnQ" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" style="flex:1;min-width:0;min-height:40px;padding:8px 10px;border-radius:9px;border:1px solid rgba(230,237,243,.16);background:rgba(230,237,243,.05);color:inherit;font:inherit;font-size:16px"><button class="chipbtn" type="submit">Find</button></span></form>
     <div class="tn-list" id="tnHits" style="margin-top:6px"></div>
     <p class="note">Your location is used on this device only (saved rounded to about 1 km, so the next visit can tell you straight away). A place you type is looked up by Photon (komoot): only the words you type are sent, and the place you pick is saved on this device the same way. The cloud forecast is asked for a point rounded to about 10 km (Open-Meteo); nothing else leaves this device. <small>${esc(PHOTON_CREDIT)}</small></p>`);
   const hits = c.querySelector('#tnHits');
@@ -240,12 +240,13 @@ function draw(initial) {
   const scrolls = [cur.scrollTop, ...[...cur.querySelectorAll('.tn-list')].map(el => el.scrollTop)];   // a redraw must not throw away where the reader had scrolled to
   const { lat, lon, demo, name, shared } = S.loc, embed = !!(D && D.embed), now = Date.now(), list = S.passes.filter(p => p.set > now).sort((a, b) => a.rise - b.rise);
   const mk = `${lat},${lon},${Math.floor(now / 60e3)}`;   // the sky maths (~5 ms) is the same within a minute
-  if (!S.memo || S.memo.key !== mk) S.memo = { key: mk, planets: planetsTonight(lat, lon, now, { time, ...NIGHT }), sm: sunMoon(lat, lon, now), showers: showersFor(lat, lon, now, { time, ...NIGHT }).filter(m => m.days > -2 || m.rate >= 3), moon: (w => w && moonOver(lat, lon, w))(darkWindow(lat, lon, now, NIGHT)) };
+  const win = !S.memo || S.memo.key !== mk ? darkWindow(lat, lon, now, NIGHT) : null;
+  if (!S.memo || S.memo.key !== mk) S.memo = { key: mk, planets: planetsTonight(lat, lon, now, { time, ...NIGHT }), sm: sunMoon(lat, lon, now), showers: showersFor(lat, lon, now, { time, ...NIGHT }).filter(m => m.days > -2 || m.rate >= 3), dark: !!win, moon: win && moonOver(lat, lon, win) };
   const { planets, sm, showers } = S.memo, up = planets.filter(p => p.up), moon = moonPhase(now);
   const first = list.find(p => p.visible), sky = sunAlt(lat, lon, now);
   const cl = cloudText(lat, lon, now);
   // your sky and the deep-sky list (globe/darksky.js): the site's sky, the Moon and the clouds in one line; the list under the sky you'll really have
-  const q = tonightQuality({ sky: S.dark && S.dark.sky, moon: S.memo.moon, clouds: cl, time }), gear = DarkSky.gear();
+  const q = tonightQuality({ sky: S.dark && S.dark.sky, moon: S.memo.moon, clouds: cl, dark: S.memo.dark, time }), gear = DarkSky.gear();
   const dk = `${lat},${lon},${gear},${Math.floor(now / 600e3)},${!!S.cat},${S.dark ? q.sqm.toFixed(1) : '-'}`;
   if (S.cat && S.dark && (!S.ds || S.ds.key !== dk)) S.ds = { key: dk, list: deepSkyFor(S.cat, lat, lon, now, { gear, sqm: S.dark.sky ? q.sqm : 21.5, time, minLeft: NIGHT.minLeft }) };
   const soon = (S.meet && S.meetAt > now - 3600e3 ? S.meet : (S.meetAt = now, S.meet = meetings(now, { days: 30 }))).filter(m => m.elong >= 15).slice(0, 5)
@@ -256,7 +257,7 @@ function draw(initial) {
     S.aurora && S.aurora.level >= 2 ? `<b class="ok">${esc(S.aurora.text)}</b>` : ''].filter(Boolean).join(' ');
   const watching = !!store.get('auroraWatch', null);
   S.summary = [`Tonight's sky${demo ? ' over Greenwich' : name ? ' over ' + name : ''}:`, first ? `${first.short} at ${time(first.rise)}, look ${compass(first.azRise)}` : '', cl ? (cl.clear.length ? `clear ${time(cl.clear[0].from)} to ${time(cl.clear[0].to)}` : `cloudy (${cl.mean}%)`) : '',
-    up.length ? `${up.map(p => p.name).join(', ')} up` : '', S.dark && S.dark.sky ? `Bortle ${S.dark.sky.bortle} sky, ${q.word} for stars` : '', `Moon ${Math.round(moon.lit * 100)}% lit`, S.aurora && S.aurora.level >= 2 ? S.aurora.text : ''].filter(Boolean).join(' · ');
+    up.length ? `${up.map(p => p.name).join(', ')} up` : '', S.dark && S.dark.sky ? `Bortle ${S.dark.sky.bortle} sky${S.memo.dark ? `, ${q.word} for stars` : ', but it does not get dark'}` : '', `Moon ${Math.round(moon.lit * 100)}% lit`, S.aurora && S.aurora.level >= 2 ? S.aurora.text : ''].filter(Boolean).join(' · ');
   const where = demo ? 'Greenwich, London (example)' : `${name ? esc(name) : shared ? 'The sky here' : 'Your sky'} · ${lat.toFixed(2)}, ${lon.toFixed(2)} · ${shared ? (embed ? 'Open Overwatch' : 'from a link, not saved') : 'saved on this device'}`;
   const c = card(`<div class="k" style="--c:#7dffa6">${where}</div><h2>${name && !demo ? `Tonight over ${esc(name)}` : 'Tonight above you'}</h2>
     <p class="tn-head">${head}</p>
@@ -266,7 +267,7 @@ function draw(initial) {
     <h3>Satellites you can see${S.computing ? ' <small>· still searching…</small>' : ''}</h3>
     <div class="tn-list">${list.filter(p => p.visible).map(p => passRow(p, S.passes.indexOf(p))).join('') || (S.satErr ? `<p class="note warn">${esc(S.satErr)} <button class="chipbtn" id="tnRetry">Try again</button></p>` : S.computing ? skelRows(2, false) : '<p class="note">None in sunlight against a dark sky in the next 24 hours. Passes in daylight happen, but you can\'t see them.</p>')}</div>
     <h3>Planets</h3><div class="tn-list">${planets.map(p => `<div class="tn-row${p.up ? '' : ' dim'}"><span>${esc(p.text)}</span></div>`).join('')}</div>
-    ${deepSkyHtml(S.ds && S.ds.list, { gear, sqm: S.dark && S.dark.sky ? q.sqm : null, err: S.catErr || S.darkErr, loading: !(S.cat && S.dark), more: S.dsMore, canFind: !!D.lookUp })}
+    ${!S.memo.dark ? '<h3>Deep sky tonight</h3><p class="tn-p">No dark sky here in the next day, so nothing faint to look for.</p>' : deepSkyHtml(S.ds && S.ds.list, { gear, sqm: S.dark && S.dark.sky ? q.sqm : null, err: S.catErr || S.darkErr, loading: !(S.cat && S.dark), more: S.dsMore, canFind: !!D.lookUp })}
     ${showers.length ? `<h3>Meteor showers</h3><div class="tn-list">${showers.map((m, i) => `<div class="tn-row"><span>${esc(m.text)}</span>${m.radiantAlt >= 10 && m.nights >= 1 ? `<span class="tn-b"><button class="chipbtn" data-met="${i}" title="A calendar event for the best time on the peak night">Calendar</button></span>` : ''}</div>`).join('')}</div>` : ''}
     ${S.launches.length ? `<h3>Rocket launches</h3><div class="tn-list">${S.launches.map((x, i) => `<div class="tn-row"><span>${esc(x.text)}</span><span class="tn-b"><button class="chipbtn" data-lch="${i}">Details</button></span></div>`).join('')}</div>` : S.launchesWait ? `<h3>Rocket launches <small>· checking…</small></h3>${skelRows(1)}` : ''}
     <h3>Sun</h3><p class="tn-p">${esc(sm.sunText)}</p>
@@ -290,7 +291,7 @@ function draw(initial) {
   if (c.querySelector('#tnEcl')) c.querySelector('#tnEcl').onclick = () => { S.open = false; D.watchEclipse(S.ecl.e); };
   c.querySelectorAll('[data-lch]').forEach(b => { b.onclick = () => { S.open = false; D.showLaunch(S.launches[+b.dataset.lch].l); }; });
   c.querySelectorAll('[data-met]').forEach(b => { b.onclick = () => {
-    const m = showers[+b.dataset.met], night = showersFor(lat, lon, m.peakMs - 12 * HOUR, { time }).find(x => x.name === m.name), at = (night && night.bestMs) || m.peakMs;
+    const m = showers[+b.dataset.met], night = showersFor(lat, lon, m.peakNoon, { time }).find(x => x.name === m.name), at = (night && night.bestMs) || m.peakMs;
     Alerts.calendar([{ uid: `oo-${m.name.replace(/\W+/g, '')}-${new Date(m.peakMs).getUTCFullYear()}@open-overwatch`, start: at - HOUR, end: at + HOUR, title: `${m.name} meteor shower: look up (radiant ${m.dir})`, details: `${m.text}\nFrom ${m.parent}, hitting the air at ${m.kms} km/s. Get away from lights, give your eyes 20 minutes, lie back.\nhttps://destinjones.github.io/open-overwatch/globe.html#go=tonight`, alarmMin: 30 }], `${m.name.toLowerCase().replace(/\W+/g, '-')}.ics`);
   }; });
   if (c.querySelector('#tnAur')) c.querySelector('#tnAur').onclick = async () => {

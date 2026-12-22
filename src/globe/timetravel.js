@@ -18,7 +18,12 @@ import { HISTORY, MOMENTS, STEPS_BACK, MAX_GAP_DAYS, QUAKES_FROM, isPast, moment
 
 const utc = ms => new Date(Math.round(ms / 1000) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const dateOf = ms => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** The clock is in the future (an eclipse playing, a link made for a later time). */
+const isAhead = ms => !Time.live && ms > Date.now() + 60e3;
 let el = null, range = null, lastSet = 0, pending = null;
+
+const n1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function spanWords(ms) { const d = ms / DAY_MS; return d < 1 / 24 ? n1(Math.max(1, Math.round(d * 1440)), 'minute') : d < 2 ? n1(Math.round(d * 24), 'hour') : d < 730 ? n1(Math.round(d), 'day') : n1(Math.round(d / 365.25), 'year'); }
 
 function go(ms, { keepRange = false } = {}) {
   ms = Math.min(Date.now(), Math.max(Date.UTC(1800, 0, 1), ms));
@@ -32,15 +37,20 @@ function turnOn(ids) {
   if (changed) { syncDock(); hooks.applyVisibility(); }
 }
 
+/** What the satellites do at the time shown: h = Sats.history (null: today's elements for all), ready = the catalogue is in and settled. */
+function satWords(h, ready, past) {
+  if (!h) return ready ? "today's elements" : '…';
+  if (h.archived + h.today === 0) return `hidden: no element sets within ${MAX_GAP_DAYS} days of this time${past ? ' (the archive keeps 30 days)' : ''}`;
+  return [h.archived ? `${fmt(h.archived)} from the ${esc(h.day)} archive` : '', h.today ? `${fmt(h.today)} from today's elements` : '', h.hidden ? `${fmt(h.hidden)} hidden (nothing within ${MAX_GAP_DAYS} days)` : ''].filter(Boolean).join(' · ');
+}
 function statusRows() {
   const ms = Time.nowMs(), past = isPast(ms), off = id => `<button class="chipbtn tt-on" data-on="${id}">switch on</button>`;
+  const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`, sat = satWords(Sats.history, Sats.list.length > 0 && !Sats.travelling, past);
+  if (isAhead(ms)) return `<p class="note">The clock is ahead of now: the sky is worked out for this time, everything else shows the latest it has. Press Now to go back to live.</p><dl class="tt-st">${row('Satellites', sat)}</dl>`;
   if (!past) return '<p class="note">Live. Drag the slider, pick a date or a moment below to go back; the layers below switch to their archives.</p>';
-  const q = !L.quakes.on ? off('quakes') : ms < QUAKES_FROM ? 'none: the catalogue starts in 1900' : Quakes.loading ? 'asking the USGS catalogue…' : `${fmt(Quakes.list.length)} M2.5+ in the 24 h before`;
+  const q = !L.quakes.on ? off('quakes') : ms < QUAKES_FROM ? 'none: the catalogue starts in 1900' : Quakes.failed ? 'the USGS catalogue is not answering; trying again' : Quakes.loading || !Quakes.answered ? 'asking the USGS catalogue…' : `${fmt(Quakes.list.length)} M2.5+ in the 24 h before`;
   const st = !L.storms.on ? off('storms') : Storms.loading ? 'loading past tracks…' : Storms.list.length ? Storms.list.slice(0, 4).map(s => esc(s.title)).join(', ') + (Storms.list.length > 4 ? ` +${Storms.list.length - 4}` : '') : 'none going on';
   const ev = !L.events.on ? off('events') : `${fmt(Events.list.length)} going on`;
-  const h = Sats.history, sat = !h ? '…' : h.archived + h.today === 0 ? `hidden: no element sets within ${MAX_GAP_DAYS} days of this time (the archive keeps 30 days)`
-    : [h.archived ? `${fmt(h.archived)} from the ${esc(h.day)} archive` : '', h.today ? `${fmt(h.today)} from today's elements` : '', h.hidden ? `${fmt(h.hidden)} hidden (nothing within ${MAX_GAP_DAYS} days)` : ''].filter(Boolean).join(' · ');
-  const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
   return `<dl class="tt-st">${row('Earthquakes', q)}${row('Cyclones', st)}${row('Natural events', ev)}${row('Aircraft, launches', 'live or upcoming only: hidden')}${row('Satellites', sat)}${row('Cameras, ships, transit', 'live only: still showing now')}</dl>`;
 }
 
@@ -52,7 +62,7 @@ function render() {
   if (document.activeElement !== slide) { slide.min = 0; slide.max = Math.round((range.to - range.from) / 60e3); slide.value = Math.round((ms - range.from) / 60e3); }
   el.querySelector('#ttFrom').textContent = dateOf(range.from); el.querySelector('#ttTo').textContent = range.to >= now - 60e3 ? 'now' : dateOf(range.to);
   el.querySelector('#ttNow').textContent = utc(ms);
-  el.querySelector('#ttAgo').textContent = !isPast(ms) ? 'live' : (() => { const d = (now - ms) / DAY_MS; return d < 2 ? `${Math.round(d * 24)} hours ago` : d < 730 ? `${Math.round(d)} days ago` : `${Math.round(d / 365.25)} years ago`; })();
+  el.querySelector('#ttAgo').textContent = isAhead(ms) ? 'in ' + spanWords(ms - now) : !isPast(ms) ? 'live' : spanWords(now - ms) + ' ago';
   const box = el.querySelector('#ttWhen'); if (document.activeElement !== box) box.value = new Date(Math.round(ms / 60e3) * 60e3).toISOString().slice(0, 16);
   el.querySelector('#ttStatus').innerHTML = statusRows();
 }
@@ -73,11 +83,15 @@ function build() {
   document.body.append(el);
   el.querySelector('.x').onclick = () => TimeTravel.close();
   const slide = el.querySelector('#ttSlide');
+  // render() leaves a focused slider alone, so a drag lets go of it at the end; from the keyboard it keeps the focus, or
+  // every arrow key would need a Tab back
+  let byPointer = false;
+  slide.addEventListener('pointerdown', () => { byPointer = true; }); slide.addEventListener('keydown', () => { byPointer = false; });
   slide.addEventListener('input', () => {   // scrubbing: at most ~8 clock moves a second (each one re-checks every layer)
     pending = range.from + +slide.value * 60e3;
     const t = performance.now(); if (t - lastSet < 120) return; lastSet = t; go(pending, { keepRange: true });
   });
-  slide.addEventListener('change', () => { if (pending != null) go(pending, { keepRange: true }); pending = null; slide.blur(); });
+  slide.addEventListener('change', () => { if (pending != null) go(pending, { keepRange: true }); pending = null; if (byPointer) slide.blur(); byPointer = false; });
   el.querySelector('#ttWhen').addEventListener('change', e => { const ms = Date.parse(e.target.value + 'Z'); if (Number.isFinite(ms)) go(ms); });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
