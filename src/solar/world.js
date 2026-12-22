@@ -20,4 +20,6 @@ export const layer = id => layerById[id];
 export const layerOn = id => !!(layerById[id] && layerById[id].on);
 export function onLayers(fn) { listeners.push(fn); }
 export function applyLayers() { for (const fn of listeners) fn(); }
+/** The layout of solar.html's phone rules (the same media query): sheets over the view instead of side panels. */
+export const phoneLayout = () => innerWidth <= 900 || (innerWidth <= 1000 && innerHeight <= 480);
 export const bodyVisible = b => !b.layer || layerOn(b.layer);

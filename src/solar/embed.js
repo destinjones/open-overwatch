@@ -73,5 +73,17 @@ export function createEmbed({ camera, controls, nav, clock, loop, update }) {
     }
     return false;
   }
+  // a phone's notch and home indicator: some browsers report no safe area inside an iframe, so read the globe page's own
+  // and hand it to solar.html's --p-sa* (its layout takes the larger of the two)
+  function passInsets() {
+    try {
+      const doc = window.parent.document, probe = doc.createElement('div'), sides = ['top', 'right', 'bottom', 'left'];
+      probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;' + sides.map(s => `padding-${s}:env(safe-area-inset-${s},0px)`).join(';');
+      doc.body.appendChild(probe); const cs = window.parent.getComputedStyle(probe);
+      for (const s of sides) document.documentElement.style.setProperty('--p-sa' + s[0], cs.getPropertyValue('padding-' + s) || '0px');
+      probe.remove();
+    } catch (e) { /* not same-origin: the page's own insets stand */ }
+  }
+  if (EMBED && window.parent !== window) { passInsets(); addEventListener('resize', passInsets); }
   return { api, frame };
 }

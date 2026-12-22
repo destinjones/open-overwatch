@@ -17,7 +17,7 @@ import { esc } from '../core/format.js';
 import { relativeTime } from '../core/craft.js';
 import { R_SUN, R_MOON, cones, outline } from '../core/eclipse.js';
 import { createEphemeris, findEclipses, findOccultations, eventTitle, earthShadow, R_EARTH, DANJON, OCCULT_STARS, planetGeocentric } from '../core/syzygy.js';
-import { addBody, byKey, layerOn, onLayers } from './world.js';
+import { addBody, byKey, layerOn, onLayers, phoneLayout } from './world.js';
 import { FLIGHT } from '../core/motion.js';
 
 const UMBRA = 0xff6a3d, PENUMBRA = 0x9fb4c8, MOONSHADOW = 0x6fb7ff, OCC = 0xfff1a8;
@@ -50,7 +50,7 @@ export function describe(e) {
     where: `${e.central ? 'best ' : 'only '}around ${latLon(e.at)}, ${e.dark ? 'at night' : e.sunAlt > 0 ? 'in daylight' : 'in twilight'}`, contacts: [[e.jd, 'Closest to the line (mid-occultation)']] };
 }
 
-export function createEclipses({ scene, nav, clock, story }) {
+export function createEclipses({ scene, camera, nav, clock, story }) {
   let eph = null, loading = null, events = [], ready = false;
   const geo = new THREE.Group(); geo.visible = false; scene.add(geo);   // everything rides at Earth's centre
   const mat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -137,13 +137,26 @@ export function createEclipses({ scene, nav, clock, story }) {
     e.body.update(clock.jd);
     // where to look from (unit vector, focus -> camera): a solar eclipse from the sunward side, a little off the shadow
     // axis, so the dark spot sits on the lit globe; a lunar eclipse from Earth's side of the Moon, so its Earth-facing
-    // (sunlit, now shadowed) face shows inside the shadow's rings; an occultation from the side, Earth and Moon both in view
+    // (sunlit, now shadowed) face shows inside the shadow's rings; an occultation from the side (square to the Earth-Moon
+    // line, its sunnier side) and from far enough out that Earth, a whole Moon distance from the middle, is clear of the panels
     const s = eph.sun(e.jd), su = new THREE.Vector3(s.x, s.y, s.z).normalize(), up = new THREE.Vector3(0, 0, 1);
     const side = new THREE.Vector3().crossVectors(su, up).normalize();
-    const dir = e.type === 'occultation' ? side.clone().multiplyScalar(-1).addScaledVector(up, 0.3).normalize()
-      : su.clone().multiplyScalar(e.type === 'solar' ? 1 : 1).addScaledVector(side, 0.45).addScaledVector(up, 0.25).normalize();
-    const d = e.type === 'solar' ? 0.00032 : e.type === 'lunar' ? 0.00026 : 0.0042;   // 48,000 km; 39,000 km; 630,000 km
-    nav.focusOn(e.body, d, FLIGHT.rung, true, dir);
+    if (e.type === 'occultation') {
+      const m = byKey.moon.pos.clone().sub(byKey.earth.pos), sep = m.length(), dir = new THREE.Vector3().crossVectors(m, up).normalize();
+      if (dir.dot(su) < 0) dir.negate();
+      const right = new THREE.Vector3().crossVectors(up, dir), onLeft = m.dot(right) > 0;   // the Moon is in the middle, Earth at -m
+      nav.focusOn(e.body, sep / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect * freeHalf(onLeft)), FLIGHT.rung, !phoneLayout(), dir.addScaledVector(up, 0.3).normalize());
+      return;
+    }
+    const dir = su.clone().addScaledVector(side, 0.45).addScaledVector(up, 0.25).normalize();
+    const d = e.type === 'solar' ? 0.00032 : 0.00026;   // 48,000 km; 39,000 km
+    nav.focusOn(e.body, d, FLIGHT.rung, !phoneLayout(), dir);   // no card on a phone: it would cover the event (the chip names it; its row in the list opens the card)
+  }
+  /** How much of half the screen's width is clear of panels on one side (0..1): the layer panel or an open list, or the card. */
+  function freeHalf(left) {
+    const W = innerWidth / 2; if (phoneLayout()) return 1 - 34 / W;
+    const list = document.querySelector('#list'), panel = !left ? 314 : list && list.style.display !== 'none' ? 680 : 258;
+    return Math.max(0.2, 1 - (panel + 40) / W);
   }
 
   /** The next events after jd (and the latest one before it), for the list. */

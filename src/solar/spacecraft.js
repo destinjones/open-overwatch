@@ -62,7 +62,8 @@ export function createSpacecraft({ scene }) {
         update(jd) {
           const p = trackPosition(s, jd, c.pos, centerAt); c.launched = !!p && jd >= s.launch_jd; group.visible = c.launched && layerOn('craft');
           // past the end of its track: no dot, but a link to it or its card still goes to where it was last known, not to the Sun (a new body's position)
-          if (!p && jd > s.end_jd) { const x = s.xyz, n = x.length; c.pos.set(x[n - 3], x[n - 2], x[n - 1]); }
+          // (and before its launch, to where it will start)
+          if (!p) { const x = s.xyz, k = jd > s.end_jd ? x.length - 3 : 0; c.pos.set(x[k], x[k + 1], x[k + 2]); }
           if (localLine) {
             const on = inLocal(s, jd) && layerOn('craft');
             localLine.visible = on;

@@ -25,6 +25,14 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%} /* no page pin
   --ink:#e6edf3; --dim:#8b9bab; --faint:#738599; --accent:#7dffa6; --warm:#ffd27a;
   --display:"Big Shoulders Display","Arial Narrow",sans-serif; --body:"Barlow",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
   color-scheme:dark;
+  /* one layout for every screen. --sat/--sar/--sab/--sal: what a notch, an island or the home indicator covers (inside the
+     globe's iframe some browsers say 0 there, so src/solar/embed.js passes the globe's own as --p-sa*). --pl/--pr: how far
+     panels stay from the sides. --top-b: the header's bottom edge, measured by src/solar/ui.js. --pt: where panels start
+     under it. --pb: where sheets stand above the ladder bar */
+  --sat:max(env(safe-area-inset-top,0px),var(--p-sat,0px)); --sar:max(env(safe-area-inset-right,0px),var(--p-sar,0px));
+  --sab:max(env(safe-area-inset-bottom,0px),var(--p-sab,0px)); --sal:max(env(safe-area-inset-left,0px),var(--p-sal,0px));
+  --gut:14px; --pl:max(var(--gut),var(--sal)); --pr:max(var(--gut),var(--sar));
+  --top-b:74px; --pt:max(90px,calc(var(--top-b) + 8px)); --pb:calc(86px + var(--sab));
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -34,7 +42,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 a{color:var(--accent)}
 
-#top{position:fixed;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none;z-index:8;flex-wrap:wrap} /* above the follow pill: search results drop over it */
+#top{position:fixed;top:calc(var(--gut) + var(--sat));left:var(--pl);right:var(--pr);display:flex;align-items:center;gap:10px;pointer-events:none;z-index:8;flex-wrap:wrap} /* above the follow pill: search results drop over it */
 #top>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;text-decoration:none;color:inherit}
 .brand img{width:34px;height:34px}
@@ -47,10 +55,10 @@ a{color:var(--accent)}
 .tb{min-width:30px;height:30px;padding:0 8px;border-radius:8px;font:500 12px/1 var(--mono);color:var(--dim);border:1px solid transparent}
 .tb:hover{color:var(--ink);border-color:var(--edge-dim)}
 .tb.on{color:#04060a;background:var(--accent)}
-#search{position:relative;padding:6px;margin-left:auto}
-#search input{width:230px;background:rgba(0,0,0,.35);border:1px solid var(--edge-dim);border-radius:9px;color:var(--ink);font:500 13px/1 var(--body);padding:9px 12px;outline:0}
+#search{position:relative;z-index:1;padding:6px;margin-left:auto}   /* its results drop over the clock when that is the second row */
+#search input{width:230px;max-width:100%;background:rgba(0,0,0,.35);border:1px solid var(--edge-dim);border-radius:9px;color:var(--ink);font:500 13px/1 var(--body);padding:9px 12px;outline:0}
 #search input:focus{border-color:var(--edge)}
-#hits{position:absolute;right:6px;top:calc(100% + 4px);width:300px;max-height:60vh;overflow:auto;display:none;padding:6px}
+#hits{position:absolute;right:6px;top:calc(100% + 4px);width:300px;max-height:60vh;overflow:auto;display:none;padding:6px;background:rgba(5,8,12,.94)}   /* nearly opaque: a blur inside the search box's blur has nothing to blur */
 #hits button{display:flex;width:100%;text-align:left;padding:7px 9px;border-radius:8px;gap:8px;align-items:baseline}
 #hits button:hover,#hits button.sel{background:rgba(230,237,243,.07)}
 #hits small{margin-left:auto;color:var(--faint);font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
@@ -58,7 +66,7 @@ a{color:var(--accent)}
 .links a{display:inline-flex;align-items:center;padding:8px 11px;border-radius:9px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-decoration:none;border:1px solid transparent}
 .links a:hover{color:var(--ink);border-color:var(--edge-dim)}
 
-#dock{position:fixed;left:14px;top:90px;width:244px;padding:12px;z-index:5;max-height:calc(100% - 210px);overflow:auto}
+#dock{position:fixed;left:var(--pl);top:var(--pt);width:244px;padding:12px;z-index:5;max-height:calc(100% - var(--pt) - 120px - var(--sab));overflow:auto}
 #dock h3{margin:4px 4px 6px;font:700 12px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 .ly{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:9px;text-align:left}
 .ly:hover{background:rgba(230,237,243,.05)}
@@ -71,10 +79,11 @@ a{color:var(--accent)}
 .act{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--edge-dim);font:500 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-align:left}
 .btn:hover{border-color:var(--edge);background:rgba(125,255,166,.06)}
-.btn b{color:var(--accent);font-weight:500}
+.btn b{color:var(--accent);font-weight:500} a.btn{text-decoration:none}
+#dock .nav-s{display:none}   /* the links of the header, for when it has no room for them */
 .note{font-size:11.5px;color:var(--faint);margin:8px 6px 2px;line-height:1.35}
 
-#band{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;z-index:5;max-width:calc(100% - 28px);overflow-x:auto;scrollbar-width:none}
+#band{position:fixed;left:50%;bottom:calc(16px + var(--sab));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;z-index:5;max-width:calc(100% - 2*max(var(--pl),var(--pr)));overflow-x:auto;scrollbar-width:none}
 #band::-webkit-scrollbar{display:none}
 .scale{padding:2px 14px 2px 10px;border-right:1px solid var(--edge-dim);margin-right:2px;min-width:196px;flex:0 0 auto}
 .scale b{display:block;font:900 19px/1.05 var(--display);letter-spacing:.1em;color:var(--accent);text-transform:uppercase;white-space:nowrap}
@@ -83,15 +92,16 @@ a{color:var(--accent)}
 .rung:hover{color:var(--ink);background:rgba(230,237,243,.06)}
 .rung.on{color:var(--accent)}
 
-#cap{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);max-width:min(760px,calc(100% - 28px));padding:12px 18px;z-index:5;text-align:center;transition:opacity .5s}
+#cap{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);max-width:min(760px,calc(100% - 28px));padding:12px 18px;z-index:5;text-align:center;transition:opacity .5s}
 #cap b{display:block;font:900 20px/1.15 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--warm);margin-bottom:3px}
 #cap p{margin:0;color:var(--ink);font-size:14.5px}
 #cap small{display:block;margin-top:5px;color:var(--dim);font:500 11px/1.4 var(--mono)}
 #cap.hide{opacity:0;pointer-events:none}
 
-#follow{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:999px;color:var(--ink);font:500 12px/1 var(--mono);cursor:pointer;white-space:nowrap;max-width:calc(100vw - 24px)}
+#follow{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:999px;color:var(--ink);font:500 12px/1 var(--mono);cursor:pointer;white-space:nowrap;max-width:calc(100% - 2*max(var(--pl),var(--pr)))}
+#follow span{min-width:0;overflow:hidden;text-overflow:ellipsis} #follow i{flex:0 0 auto}   /* a long name is cut, never the "let go" */
 #follow b{color:var(--accent);font-weight:600} #follow i{font-style:normal;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;font-size:10.5px} #follow:hover i{color:var(--ink)}
-#card{position:fixed;right:14px;top:90px;width:300px;padding:14px 16px;z-index:5;display:none;max-height:calc(100% - 210px);overflow:auto}
+#card{position:fixed;right:var(--pr);top:var(--pt);width:300px;padding:14px 16px;z-index:5;display:none;max-height:calc(100% - var(--pt) - 120px - var(--sab));overflow:auto}
 #card h2{margin:0 0 2px;font:900 24px/1.05 var(--display);letter-spacing:.05em;text-transform:uppercase}
 #card .k{font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:12px 0 0;font-size:13px}
@@ -113,9 +123,9 @@ a{color:var(--accent)}
 #hits em{font:500 10.5px/1.2 var(--mono);color:var(--dim);font-style:normal}
 
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
-.lbl{position:absolute;left:0;top:0;white-space:nowrap;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--lc,#cfd8e3);text-shadow:0 0 4px #000,0 0 8px #000;pointer-events:auto;cursor:pointer;padding:2px 4px;will-change:transform}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--lc,#cfd8e3);text-shadow:0 0 4px #000,0 0 8px #000;padding:2px 4px;will-change:transform}
 .lbl.big{font:700 13px/1 var(--display);letter-spacing:.16em;text-transform:uppercase}
-.lbl:hover{color:#fff}
+.lbl.hov{color:#fff}   /* a label takes no events itself, or a drag, pinch or wheel begun on one would not reach the view: ui.js finds the label under a click */
 
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#000;transition:opacity .8s}
 #load.gone{opacity:0;pointer-events:none}
@@ -127,27 +137,29 @@ a{color:var(--accent)}
 #prog i{display:block;height:100%;background:linear-gradient(90deg,rgba(125,255,166,.25),var(--accent));transform:scaleX(0);transform-origin:0 50%;box-shadow:0 0 8px rgba(125,255,166,.6)}
 #prog.done{opacity:0} .embedded #prog{display:none}   /* inside the globe: the globe says what is loading */
 #card.in{animation:cardIn .2s cubic-bezier(.2,.7,.3,1)} @keyframes cardIn{from{opacity:0;transform:translateY(6px)}}
-button:focus-visible,a:focus-visible,input:focus-visible,.lbl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #search input:focus-visible{outline-offset:0}
+@media (min-width:901px){ #follow{max-width:min(520px,calc(100% - 660px))} }
+/* Under the hood is wider than the card: while it is open the chip and the caption stand in the middle of what it leaves free */
+@media (min-width:1001px), (min-width:901px) and (min-height:481px){ .nerd-open #follow,.nerd-open #cap{left:calc(50% - 58px)} }
 @media (min-width:901px) and (max-width:1499px){ #cap{max-width:min(760px,calc(100% - 660px))} }   /* between the layer panel and the card, never under either */
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important} }
 #err{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:30;padding:16px 20px;display:none;max-width:520px;color:#ffd0d0}
 /* desktop: two lines above the ladder bar (the whole text, ~10 lines, sat under the bar's right end at 1366 and 1920 px
    wide); a click there, or the menu's Credits button, opens all of it. Phones: the button opens them as a sheet */
-#credits{position:fixed;right:14px;bottom:72px;z-index:4;font:500 9.5px/1.35 var(--mono);color:var(--faint);max-width:340px;text-align:right;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer}
+#credits{position:fixed;right:var(--pr);bottom:calc(80px + var(--sab));z-index:4;font:500 9.5px/1.35 var(--mono);color:var(--faint);max-width:340px;text-align:right;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer}
 #credits a{color:var(--faint)}
 #credits .x{display:none}
-#credits.open{display:block;-webkit-line-clamp:unset;line-clamp:none;cursor:auto;max-height:calc(100% - 200px);overflow:auto;padding:12px 44px 12px 14px;z-index:9;text-align:left;font-size:11px;line-height:1.5;color:var(--dim);background:var(--glass-strong);border:1px solid var(--edge-dim);border-radius:14px}
+#credits.open{display:block;-webkit-line-clamp:unset;line-clamp:none;cursor:auto;max-height:calc(100% - var(--pt) - 88px - var(--sab));overflow:auto;padding:12px 44px 12px 14px;z-index:9;text-align:left;font-size:11px;line-height:1.5;color:var(--dim);background:rgba(5,8,12,.94);border:1px solid var(--edge-dim);border-radius:14px}
 #credits.open a{color:var(--accent)}
 #credits.open .x{display:block;position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:8px;color:var(--dim);font-size:15px}
 #menuBtn{display:none}
-#nerd{position:fixed;right:14px;top:90px;width:360px;background:rgba(5,8,12,.94);max-height:calc(100% - 200px);overflow:auto;padding:14px 16px;z-index:6;font:500 12px/1.5 var(--mono)}
+#nerd{position:fixed;right:var(--pr);top:var(--pt);width:360px;background:rgba(5,8,12,.94);max-height:calc(100% - var(--pt) - 110px - var(--sab));overflow:auto;padding:14px 16px;z-index:6;font:500 12px/1.5 var(--mono)}
 #nerd .k{font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--warm)} #nerd h3{margin:12px 0 4px;font:700 13px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 #nerd dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0} #nerd dt{color:var(--faint)} #nerd dd{margin:0;text-align:right}
 #nerd table{width:100%;border-collapse:collapse} #nerd td,#nerd th{padding:2px 4px;text-align:right} #nerd td:first-child{text-align:left} #nerd th{color:var(--faint);font-weight:500}
 #nerd .x{position:absolute;right:8px;top:8px;border:0;background:none;color:var(--faint);font-size:16px;padding:6px 10px}
-@media (max-width: 900px){ #nerd{left:10px;right:10px;width:auto;top:auto;bottom:86px;max-height:60vh} }
-#list{position:fixed;left:272px;top:124px;width:400px;max-height:calc(100% - 200px);overflow:auto;padding:14px 16px;z-index:6;background:rgba(5,8,12,.9)}
+#list{position:fixed;left:calc(var(--pl) + 258px);top:max(124px,calc(var(--top-b) + 60px));width:400px;max-height:calc(100% - max(124px,calc(var(--top-b) + 60px)) - 90px - var(--sab));overflow:auto;padding:14px 16px;z-index:6;background:rgba(5,8,12,.9)}
 #list .k{font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--warm)} #list h3{margin:6px 0 8px;font:500 11px/1.3 var(--mono);color:var(--dim)}
 #list table{width:100%;border-collapse:collapse;font:500 12px/1.3 var(--mono)} #list th{color:var(--faint);font-weight:500;text-align:right;padding:2px 4px} #list th:first-child{text-align:left}
 #list td{padding:6px 4px;text-align:right;vertical-align:top;border-top:1px solid var(--edge-dim);white-space:nowrap} #list td:first-child{text-align:left;white-space:normal;font-family:var(--body);font-size:13px}
@@ -156,31 +168,56 @@ button:focus-visible,a:focus-visible,input:focus-visible,.lbl:focus-visible{outl
 #list .x{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:8px;color:var(--dim)}
 #list .fly{padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer} #list .fly:hover{color:#fff}
 #list .fly:focus-visible,#list .go:focus-visible,#lys .ly:focus-visible,#credits .x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width: 900px){ #list{left:10px;right:10px;width:auto;top:auto;bottom:86px;max-height:60vh} }
-/* fingers: ~40 px tap targets */
 /* fingers: 44 px tap targets (WCAG 2.5.5) */
 @media (pointer:coarse){ .tb{min-width:44px;height:44px} .rung{min-height:44px;padding:13px 12px} .ly,.ly.sub,.btn,#hits button{min-height:44px} .links a,#follow{min-height:44px}
-  #card .x,#list .x,#nerd .x,#credits.open .x{min-width:44px;min-height:44px} #cardX{padding:10px 14px;font-size:20px} #menuBtn{min-width:44px;min-height:44px} #search input{min-height:44px} .tl li button{min-height:44px} }
+  #card .x,#list .x,#nerd .x,#credits.open .x{min-width:44px;min-height:44px} #cardX{padding:10px 14px;font-size:20px} #menuBtn{min-width:44px;min-height:44px} #search input{min-height:44px;font-size:16px} .tl li button{min-height:44px} }
 
-@media (max-width: 900px){
-  #dock{display:none;top:auto;bottom:86px;left:10px;right:10px;width:auto;max-height:55vh;z-index:7}
-  #dock.open{display:block}
-  #menuBtn{display:inline-flex}
-  #search input{width:150px}
+/* small desktop windows and tablets on their side: the header stays on one row (the wordmark goes, the search box gives way) */
+@media (min-width:901px) and (max-width:1250px), (pointer:coarse) and (min-width:901px) and (max-width:1350px){
+  #top{flex-wrap:nowrap} #time,.links{flex:0 0 auto} #search{flex:0 1 244px;min-width:110px} #search input{width:100%} .brand{padding:8px}
+  .brand div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (min-width:901px) and (max-width:1100px){ .links a.hide-s{display:none} .links a{padding:8px 7px;letter-spacing:.06em} #dock .nav-s{display:flex} }
+/* phones, and any screen too short for side panels (a phone on its side): world.js phoneLayout() must say the same */
+@media (max-width: 900px), (max-width: 1000px) and (max-height: 480px){
+  :root{--gut:10px;--sheet:calc(100% - var(--top-b) - 8px - var(--pb))}   /* --sheet: the room between the header and the ladder bar */
+  #top{gap:8px;flex-wrap:nowrap}
+  .brand{padding:7px;flex:0 0 auto} .brand div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* emblem only, as on the globe */
+  #time{gap:2px;padding:6px;flex:0 0 auto}
+  /* the date is always as wide as "2036-01-11", its time under it: another year does not push NOW off the screen */
+  #time .date{min-width:0;width:calc(10ch + 9px);padding:2px 2px 2px 6px;font:500 12px/1.2 var(--mono)} #time .date b{font-size:12px;line-height:1.2} #time .date span{display:none}
+  #time [data-rate="-6"],#time [data-rate="-4"],#time [data-rate="5"]{display:none} .tb{min-width:36px;padding:0 6px}
+  #menuBtn{display:inline-flex;align-items:center;justify-content:center}
+  #search{flex:1 1 0;min-width:0} #search input{width:100%;text-overflow:ellipsis}
+  .links{flex:0 0 auto} .links a.hide-s{display:none} .links a{white-space:nowrap}
   #hits{max-height:50vh} /* placed under the search box across the screen by find.js (the glass box is its containing block) */
-  #card{left:10px;right:10px;width:auto;top:auto;bottom:86px;max-height:50vh}   /* the list and Under the hood share its place: a new card closes them (ui.js showCard) */
+  /* sheets above the ladder bar, never up into the header. The list and Under the hood share the card's place: a new card closes them (ui.js showCard) */
+  #dock,#card,#list,#nerd,#credits.open{left:var(--pl);right:var(--pr);width:auto;top:auto;bottom:var(--pb)}
+  #dock{display:none;max-height:min(55%,var(--sheet));z-index:7}
+  #dock.open{display:block}
+  #card{max-height:min(50%,var(--sheet))}
+  #list,#nerd{max-height:min(60%,var(--sheet))}
   /* the caption sat at left:50% with a half-width box (a tall narrow column in mid-screen): full width, compact */
-  #cap{left:10px;right:10px;bottom:86px;transform:none;max-width:none;padding:9px 12px;text-align:left}
+  #cap{left:var(--pl);right:var(--pr);bottom:var(--pb);transform:none;max-width:none;padding:9px 12px;text-align:left}
   #cap b{font-size:15px} #cap p{font-size:13px;line-height:1.35} #cap small{display:none}
+  #listB>.k:first-child,#listB>.k:first-child+h3{padding-right:40px}   /* clear of the Close button */
+  #sName{max-width:45vw;overflow:hidden;text-overflow:ellipsis}
   #credits{display:none}
-  #credits.open{display:block;left:10px;right:10px;bottom:86px;max-width:none;max-height:50vh;overflow:auto;padding:14px 44px 14px 16px;z-index:9;text-align:left;font-size:11.5px;line-height:1.5;color:var(--dim);background:var(--glass-strong);border:1px solid var(--edge-dim);border-radius:14px}
-  #credits.open a{color:var(--accent)}
+  #credits.open{display:block;max-width:none;max-height:min(50%,var(--sheet));overflow:auto;padding:14px 44px 14px 16px;font-size:11.5px}
   #credits .x{display:block;position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:8px;color:var(--dim);font-size:16px}
-  .btn.show-s{display:flex}
-  #time .date{min-width:0;padding:2px 4px} #time .date b{font-size:12px;white-space:nowrap} #time .date span{display:none}
-  #time [data-rate="-6"],#time [data-rate="-4"],#time [data-rate="5"]{display:none} .tb{min-width:36px;padding:0 6px}   /* 36 x 44 with the gaps: six fit beside the date at 390 px */
-  .brand small{display:none} .brand b{font-size:17px}
-  .links a.hide-s{display:none}
+  .btn.show-s{display:flex} #dock .nav-s{display:flex}
+}
+@media (max-width: 639px){ .links{display:none} }   /* the menu has both links */
+/* portrait phones and narrow windows: two rows, the emblem and the search box over the clock */
+@media (max-width: 520px), (max-width: 560px) and (min-height: 481px){
+  #top{flex-wrap:wrap} #time{order:3;flex:1 1 100%} #time .tb{flex:1 1 0;min-width:28px;padding:0 2px} #time #menuBtn{flex:0 0 44px} .links{display:flex}
+  .links a{padding:8px 7px;letter-spacing:.06em} #list td small{white-space:normal} #list td .go{display:block;margin:0 0 4px 4px}   /* the Jump and play buttons stay on the screen */
+}
+/* a phone on its side: sheets take one side, so what you fly to stays in view in the middle */
+@media (max-width: 1000px) and (max-height: 480px){
+  #card,#nerd,#credits.open{left:auto;width:min(340px,48%);max-height:var(--sheet)}
+  #dock,#list{right:auto;width:min(340px,48%);max-height:var(--sheet)} #list{width:min(420px,64%)}
+  #cap{padding:6px 12px} #cap b,#cap p{display:inline} #cap b{margin-right:8px} #follow{max-width:calc(100% - 2*max(var(--pl),var(--pr)))}
 }
 </style>
 <script type="importmap">{ "imports": {
@@ -227,6 +264,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,.lbl:focus-visible{outl
     <button class="btn" id="bComets"><b>☄</b> Comets: brightest now</button>
     <button class="btn" id="bEclipses"><b>◐</b> Eclipses &amp; occultations 2026-2030</button>
     <button class="btn" id="bNerd"><b>⌁</b> Under the hood: speed &amp; accuracy vs NASA</button>
+    <a class="btn nav-s" href="globe.html"><b>◉</b> 3D globe</a>
+    <a class="btn nav-s" href="open-overwatch.html" target="_top"><b>▦</b> Classic map</a>
     <button class="btn show-s" id="bCredits" aria-controls="credits" aria-expanded="false"><b>©</b> Credits: maps, stars and data</button>
   </div>
   <p class="note">Drag to orbit, scroll or pinch to zoom, click anything for details. Planets are drawn to their real size: zoom in to see them.</p>
@@ -241,8 +280,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,.lbl:focus-visible{outl
 <div id="cap" class="glass hide"><b id="capT"></b><p id="capP"></p><small id="capS"></small></div>
 <div id="card" class="glass"><button class="x" id="cardX" aria-label="Close">✕</button><div id="cardB"></div></div>
 <div id="credits"><button class="x" id="creditsX" aria-label="Close the credits">✕</button>Planet maps: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0) ·
-  orbits: NASA JPL (planets, SBDB asteroids &amp; comets, Horizons spacecraft) · stars: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG</a> (CC BY-SA 4.0),
-  NASA/GSFC SVS Deep Star Maps · Milky Way: NASA/JPL-Caltech/R. Hurt (SSC/Caltech) · moon maps: USGS Astrogeology, NASA/JPL/SSI,
+  stars: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG</a> (CC BY-SA 4.0), NASA/GSFC SVS Deep Star Maps ·
+  orbits: NASA JPL (planets, SBDB asteroids &amp; comets, Horizons spacecraft) · Milky Way: NASA/JPL-Caltech/R. Hurt (SSC/Caltech) · moon maps: USGS Astrogeology, NASA/JPL/SSI,
   NASA/JHUAPL/SwRI/LPI, P. Schenk (LPI), P. Stooke; Phobos: ESA/DLR/FU Berlin (CC BY-SA 3.0 IGO) · galaxies: 2MASS Redshift Survey (Huchra et al. 2012) · exoplanets: NASA Exoplanet Archive</div>
 <div id="load"><div><b>Solar System</b><span id="loadMsg">loading the planets…</span></div></div>
 <div id="err" class="glass"></div>

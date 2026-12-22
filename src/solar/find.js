@@ -6,7 +6,7 @@ import { esc, distance } from '../core/format.js';
 import { buildIndex, search, mergeResults } from '../core/search.js';
 import { cometNames } from '../core/comets.js';
 import { encodeSolarView, decodeSolarView } from '../core/solarlink.js';
-import { bodies, byKey, layerOn } from './world.js';
+import { bodies, byKey, layerOn, phoneLayout } from './world.js';
 import { FLIGHT } from '../core/motion.js';
 
 const $ = s => document.querySelector(s);
@@ -61,12 +61,19 @@ export function createFind({ nav, story, small, comets, exo, clock, camera, cont
     $('#hits').innerHTML = hits.map((h, i) => { const w = where(h);
       return `<button data-i="${i}" class="${i === sel ? 'sel' : ''}"><span>${esc(h.name)}${w ? `<em>${esc(w)}</em>` : ''}</span><small>${esc(h.kind)}</small></button>`; }).join('') || '<div class="note">Nothing found. Try a planet, a moon, a spacecraft (Voyager, JWST), a comet (Halley, 67P) or an asteroid.</div>';
     $('#hits').style.display = 'block';
-    if (innerWidth <= 900) {   // phones: across the screen under the box, not hanging off the left edge
-      const r = $('#search').getBoundingClientRect();
-      Object.assign($('#hits').style, { left: Math.round(10 - r.left) + 'px', right: 'auto', width: (innerWidth - 20) + 'px' });
-    }
+    placeHits();
     document.querySelectorAll('#hits button').forEach(b => { b.onclick = () => pick(+b.dataset.i); });
   }
+  /** Phones: the results go across the screen under the box, as tall as what is left of it (over an on-screen keyboard). */
+  function placeHits() {
+    const st = $('#hits').style;
+    if (!phoneLayout()) { if (st.width) Object.assign(st, { left: '', right: '', width: '', maxHeight: '' }); return; }
+    const r = $('#search').getBoundingClientRect(), bar = $('#top').getBoundingClientRect(), H = window.visualViewport?.height ?? innerHeight;
+    Object.assign(st, { left: Math.round(bar.left - r.left - 1) + 'px', right: 'auto', width: Math.round(bar.width) + 'px',
+      maxHeight: Math.round(Math.max(88, Math.min(innerHeight * 0.6, H - r.bottom - 14))) + 'px' });
+  }
+  const replaceHits = () => { if ($('#hits').style.display === 'block') placeHits(); };
+  addEventListener('resize', replaceHits); globalThis.visualViewport?.addEventListener('resize', replaceHits);
   /** Search what the box says now (2+ characters), or clear the hits so Enter has nothing stale to act on. */
   function runSearch() {
     const q = $('#q').value.trim(); if (q.length < 2) { hits = []; sel = 0; $('#hits').style.display = 'none'; return false; }

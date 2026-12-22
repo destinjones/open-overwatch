@@ -9,10 +9,9 @@ import { esc, distance, lightTime } from '../core/format.js';
 import { missionsNow, relativeTime } from '../core/craft.js';
 import { cometsNearNow, cometNames, perihelionPassages, brightComets, cometsComing, seeingWords } from '../core/comets.js';
 import { formatUtc } from '../core/time.js';
-import { byKey, layer } from './world.js';
+import { byKey, layer, phoneLayout } from './world.js';
 
 const $ = s => document.querySelector(s);
-const PHONE_W = 900;   // solar.html's phone layout: the list and the card share the bottom of the screen
 const RETRY_MS = 60e3;
 
 export function createLists({ craft, comets, small, clock, find, eclipses, retry = id => (id === 'eclipses' ? eclipses.load() : Promise.resolve()) }) {
@@ -22,7 +21,7 @@ export function createLists({ craft, comets, small, clock, find, eclipses, retry
   const MISSION_OVER = /^(Ended|Silent since)|\blanded\b/i;   // past its track because the mission is over, not because the data ends
   const statusAt = st => { const m = /^(Ended|Silent since) (\d{4})/.exec(st || ''); return m && 2000 + (clock.jd - 2451545) / 365.25 < +m[2] ? 'In flight' : st; };
   /** A row's name: a button (the row's click handler does the flying; the button gives it a keyboard stop). */
-  const fly = (key, label) => `<button class="fly" data-fly="${esc(key)}" title="Fly there">${esc(label)}</button>`;
+  const fly = (key, label, title = 'Fly there') => `<button class="fly" data-fly="${esc(key)}" title="${esc(title)}">${esc(label)}</button>`;
   const failed = (what, id) => `<p class="note">${esc(what)} did not load (network or a blocker).</p><p><button class="go" data-retry="${esc(id)}">Try again</button></p>`;
 
   /** A working craft with no position at the clock's time: what its data covers (a newer track may exist at JPL). */
@@ -34,7 +33,7 @@ export function createLists({ craft, comets, small, clock, find, eclipses, retry
     const E = byKey.earth.pos, rows = missionsNow(craft.craft.map(c => c.s), clock.jd, E, craft.centerAt);   // Moon orbiters around the Moon on screen
     return `${head}<h3>Nearest first · signal time is one way</h3>
       <table><tr><th>Mission</th><th>From Earth</th><th>Signal</th></tr>${rows.map(m => `<tr data-key="${esc('craft:' + m.name)}" class="${m.au == null ? 'off' : ''}">
-        <td>${fly('key:craft:' + m.name, m.name)}<small>${esc(m.au == null ? (m.phase === 'before launch' ? 'not launched yet' : MISSION_OVER.test(m.status || '') ? 'no position (mission over)' : trackEnded(m.name)) : statusAt(m.status))}${m.next ? ' · next: ' + esc(m.next[1]) + ' ' + esc(relativeTime(m.next[0] - clock.jd)) : ''}</small></td>
+        <td>${fly('key:craft:' + m.name, m.name, m.au == null ? 'No position at this time: see its card' : 'Fly there')}<small>${esc(m.au == null ? (m.phase === 'before launch' ? 'not launched yet' : MISSION_OVER.test(m.status || '') ? 'no position (mission over)' : trackEnded(m.name)) : statusAt(m.status))}${m.next ? ' · next: ' + esc(m.next[1]) + ' ' + esc(relativeTime(m.next[0] - clock.jd)) : ''}</small></td>
         <td>${m.au == null ? '—' : esc(short(m.au))}</td><td>${m.light == null ? '—' : esc(lightTime(m.au))}</td></tr>`).join('')}</table>
       <p class="note">Trajectories: JPL Horizons. Past the end of this copy of a track, a craft leaving the Sun coasts on in a straight line; the others stop.</p>`;
   }
@@ -106,10 +105,13 @@ export function createLists({ craft, comets, small, clock, find, eclipses, retry
     render();
   }
   /** On a phone the list covers the bottom of the screen, where the card for the pick opens: close it first. */
-  const closeOnPhone = () => { if (open && innerWidth <= PHONE_W) show(open); };
+  const closeOnPhone = () => { if (open && phoneLayout()) show(open); };
+  /** An eclipse is watched in the middle of the screen: the list, which ends ~680 px in, goes if it would lie over it.
+   *  An occultation also needs room for Earth between the list and the middle (eclipses.js freeHalf). */
+  const closeOverEvent = e => { if (open && (phoneLayout() || innerWidth < (e.type === 'occultation' ? 1800 : 1500))) show(open); };
   function pickRow(tr) {
     if (tr.dataset.key) {
-      const b = byKey[tr.dataset.key]; if (!b || b.launched === false) return;
+      const b = byKey[tr.dataset.key]; if (!b) return;   // a craft with no position now: its card says why, where it was last known (as from the search)
       closeOnPhone(); find.flyTo(b);
     } else {
       const row = comets.rows.find(r => r[0] === tr.dataset.row); if (!row) return;
@@ -126,14 +128,14 @@ export function createLists({ craft, comets, small, clock, find, eclipses, retry
         render(); return;
       }
       const k = bt.dataset.jump || bt.dataset.watch, e = eclipses.events.find(x => x.words.key === k);
-      if (e) { closeOnPhone(); eclipses.jump(e, { watch: !!bt.dataset.watch }); }
+      if (e) { closeOverEvent(e); eclipses.jump(e, { watch: !!bt.dataset.watch }); }
       return;
     }
     const tr = /** @type {HTMLElement} */ (t.closest('tr[data-key],tr[data-row]')); if (tr) pickRow(tr);
   });
   function show(which) {
     open = open === which ? null : which; $('#list').style.display = open ? 'block' : 'none'; clearInterval(timer);
-    if (open && innerWidth <= PHONE_W) $('#dock').classList.remove('open');   // phones: the layer panel would cover it
+    if (open && phoneLayout()) { $('#dock').classList.remove('open'); $('#card').style.display = 'none'; }   // phones: the layer panel would cover it, and the card has its place
     if (open) { render(); timer = setInterval(tick, 2000); }
   }
   $('#bMissions').onclick = () => show('missions');

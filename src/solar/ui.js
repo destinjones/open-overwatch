@@ -9,7 +9,7 @@ import { fetchAsset } from '../core/assets.js';
 import { skyPosition, skyPhrase, nearestConstellation, formatRaDec } from '../core/skyplace.js';
 import { zoneCounts, zoneWords } from '../core/habitable.js';
 import { PHONE, Sharpen } from './util.js';
-import { bodies, byKey, layers, layer, layerOn, applyLayers, bodyVisible } from './world.js';
+import { bodies, byKey, layers, layer, layerOn, applyLayers, bodyVisible, phoneLayout } from './world.js';
 import { BANDS, RUNGS, RUNG_SHORT } from './story.js';
 import { FLIGHT } from '../core/motion.js';
 
@@ -100,9 +100,20 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
 
   // ---- buttons
   const tourLabel = on => { $('#bTour').innerHTML = on ? '<b>■</b> Stop the tour' : '<b>▶</b> Guided tour: Earth to Andromeda'; syncRate(); };
-  $('#bTour').onclick = () => (story.tour.on ? story.stopTour() : story.startTour());
-  $('#bPulse').onclick = () => story.startPulse();
-  $('#bAlign').onclick = () => { story.findAlignment(); syncRate(); };
+  /** Phones: the menu and whatever else is open lie over the view and its captions, which is what these buttons are for. */
+  function clearPhone() {
+    if (!phoneLayout()) return;
+    $('#dock').classList.remove('open'); closeSheets(); showCard(null);
+  }
+  /** The list, Under the hood and the credits sheet, which share the card's place on a phone. */
+  function closeSheets() {
+    if ($('#list') && $('#list').style.display !== 'none') $('#listX').click();
+    if ($('#nerd') && !$('#nerd').hidden) $('#nerd .x').click();
+    if (credits?.classList.contains('open')) showCredits(false);
+  }
+  $('#bTour').onclick = () => { if (story.tour.on) { story.stopTour(); return; } clearPhone(); story.startTour(); };
+  $('#bPulse').onclick = () => { clearPhone(); story.startPulse(); };
+  $('#bAlign').onclick = () => { clearPhone(); story.findAlignment(); syncRate(); };
   $('#rungs').innerHTML = RUNGS.map(([label], i) => `<button class="rung" data-i="${i}">${RUNG_SHORT[label] || label}</button>`).join('');
   document.querySelectorAll('.rung').forEach(b => { b.onclick = () => { story.stopTour(); const [, k, d] = RUNGS[+b.dataset.i]; nav.focusOn(byKey[k] || byKey.sun, d, k === 'gc' ? FLIGHT.far : FLIGHT.rung, false); }; });
 
@@ -120,9 +131,10 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
     return [["In Earth's sky", skyPhrase(sp) + (c ? ` · near ${c.name}` : '')], ['Direction', formatRaDec(sp) + ` · ${Math.round(sp.elong)}° from the Sun`]];
   }
   function rowsHtml(b) { return [...(b.info ? b.info() : []), ...skyRows(b)].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''); }
+  /** Days for a mission or a comet; an eclipse's contacts are minutes apart, so with the time. */
   function timelineHtml(b) {
     const ev = b.timeline ? b.timeline() : null; if (!ev || !ev.length) return '';
-    return `<h3>Timeline</h3><ol class="tl">${ev.map(e => `<li data-jd="${+e[0]}"><button title="Set the clock to this moment (paused)"><b>${esc(formatUtc(e[0]).slice(0, 10))}</b> ${esc(e[1])}</button></li>`).join('')}</ol>`;
+    return `<h3>Timeline</h3><ol class="tl">${ev.map(e => `<li data-jd="${+e[0]}"><button title="Set the clock to this moment (paused)"><b>${esc(b.event ? formatUtc(e[0]) : formatUtc(e[0]).slice(0, 10))}</b> ${esc(e[1])}</button></li>`).join('')}</ol>`;
   }
   function markTimeline() {
     const items = document.querySelectorAll('#cardB .tl li'); let nextSet = false;
@@ -143,11 +155,7 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
     if (!b) { $('#card').style.display = 'none'; delete $('#card').dataset.key; return; }
     // the live numbers each second: rewritten only when they changed (a rewrite relays the card out)
     if ($('#card').dataset.key === b.key && $('#card').style.display !== 'none') { const html = rowsHtml(b); if (html !== cardRows) { cardRows = html; $('#cardDl').innerHTML = html; } refreshTimeline(b); markTimeline(); return; }
-    if (innerWidth <= 900) {   // phones: the list, Under the hood and the credits sheet sit where the card opens, and over it: a new card closes them
-      if ($('#list') && $('#list').style.display !== 'none') $('#listX').click();
-      if ($('#nerd') && !$('#nerd').hidden) $('#nerd .x').click();
-      if (credits?.classList.contains('open')) showCredits(false);
-    }
+    if (phoneLayout()) closeSheets();   // phones: the list, Under the hood and the credits sheet sit where the card opens, and over it: a new card closes them
     cardRows = rowsHtml(b);
     $('#cardB').innerHTML = `<div class="k">${esc(b.kind)}</div><h2>${esc(b.fullName || b.name)}</h2><dl id="cardDl">${cardRows}</dl>${b.fact ? `<p>${esc(b.fact)}</p>` : ''}
       <div id="cardTl">${cardTl = timelineHtml(b)}</div>
@@ -172,12 +180,13 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
   const labelsEl = $('#labels'), els = new Map(), v = new THREE.Vector3(), S2 = [0, 0];
   /** Screen position of p in CSS pixels, written into out [x, y] (null behind the camera). */
   const screenOf = (p, out = [0, 0]) => { v.copy(p).project(camera); if (v.z > 1 || v.z < -1) return null; out[0] = (v.x + 1) / 2 * innerWidth; out[1] = (1 - v.y) / 2 * innerHeight; return out; };
-  /** A body's label: { el, t (the transform last written), on (shown) }. */
+  /** A body's label: { el, b, x, y (its corner), t (the transform last written), on (shown) }. It takes no pointer events
+   *  (solar.html .lbl): a drag, pinch or wheel begun on it goes to the view, and labelAt() below finds it for a click. */
   function labelFor(b) {
     let L = els.get(b.key); if (L) return L;
     const el = document.createElement('div'); el.className = 'lbl' + (b.big ? ' big' : ''); el.textContent = b.name; el.style.setProperty('--lc', b.color); el.style.display = 'none';
-    el.onclick = e => { e.stopPropagation(); story.stopTour(); nav.focusOn(b); }; labelsEl.appendChild(el);
-    L = { el, t: '', on: false }; els.set(b.key, L); return L;
+    labelsEl.appendChild(el);
+    L = { el, b, x: 0, y: 0, t: '', on: false }; els.set(b.key, L); return L;
   }
   const hide = L => { if (L.on) { L.on = false; L.el.style.display = 'none'; } };
   let lastRank = 0, lastSweep = 0;
@@ -208,6 +217,7 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
       if (nTaken + 2 > taken.length) { const t = new Float64Array(taken.length * 2); t.set(taken); taken = t; }
       taken[nTaken++] = s[0]; taken[nTaken++] = s[1];
       const t = `translate(${(s[0] + 9).toFixed(1)}px, ${(s[1] - 7).toFixed(1)}px)`;
+      L.b = b; L.x = s[0] + 9; L.y = s[1] - 7;
       if (L.t !== t) { L.t = t; L.el.style.transform = t; }
       if (!L.on) { L.on = true; L.el.style.display = ''; }
     }
@@ -215,13 +225,27 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
   }
 
   // ---- picking
-  let downAt = null;
+  let downAt = null, hoverAt = null, hovered = null;
   const canvas = $('#c');
+  /** The label whose text is under a point (the last drawn is on top), or null. */
+  function labelAt(x, y) {
+    let hit = null;
+    for (const L of els.values()) if (L.on && x >= L.x && y >= L.y - 2 && y <= L.y + L.el.offsetHeight + 2 && x <= L.x + L.el.offsetWidth) hit = L;
+    return hit;
+  }
+  // a mouse over a label: the hand and a brighter name, looked up at most once a frame (updateHover, below)
+  canvas.addEventListener('pointermove', e => { hoverAt = e.pointerType === 'mouse' && !e.buttons ? [e.clientX, e.clientY] : null; });
+  canvas.addEventListener('pointerleave', () => { hoverAt = [-1, -1]; });
+  function updateHover() {
+    if (!hoverAt) return;
+    const L = labelAt(hoverAt[0], hoverAt[1]); hoverAt = null; if (L === hovered) return;
+    hovered?.el.classList.remove('hov'); L?.el.classList.add('hov'); hovered = L; canvas.style.cursor = L ? 'pointer' : '';
+  }
   canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; story.stopTour(); });
   canvas.addEventListener('pointerup', e => {
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-    let best = null, bd = 18;
-    for (const b of bodies) {
+    let best = labelAt(e.clientX, e.clientY)?.b || null, bd = 18;
+    if (!best) for (const b of bodies) {
       // a hidden label still picks a body whose globe covers a pixel (every planet has a mesh from the start, so not
       // the planets far out: from light-years away a click near the Sun picks the Sun)
       if (!bodyVisible(b) || (!els.get(b.key)?.on && !(b.mesh && b.mesh.visible && Sharpen.px(b) > 1))) continue;
@@ -237,11 +261,27 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
   // ---- per frame: date, scale readout, band caption, ladder highlight, labels
   // the header's bottom edge (the "Riding with" pill sits under it), measured when it changes size, not every frame:
   // reading it right after a text write forced a layout per frame
-  let lastDate = 0, shownDate = '', band = -1, started = false, topBottom = 0, lastDist = '', litBand = null, followOn = null;
+  let lastDate = 0, shownDate = '', band = -1, started = false, topBottom = 0, chipBlocked = false, lastDist = '', litBand = null, followOn = null;
   const rungEls = [...document.querySelectorAll('.rung')], followEl = $('#follow');
-  const measureTop = () => { topBottom = $('#top').getBoundingClientRect().bottom; };
+  // --top-b hands it to solar.html, whose panels start below it however many rows it has
+  const measureTop = () => { topBottom = $('#top').getBoundingClientRect().bottom; document.documentElement.style.setProperty('--top-b', Math.ceil(topBottom) + 'px'); measureChip(); };
+  /** Phones: the "Riding with" pill gives way to a card, list or menu that reaches up to it (it would cover their title or
+   *  Close button), and to the ladder bar on a very short screen. Measured when one of them changes size, not every frame. */
+  const panels = [$('#card'), $('#list'), $('#dock'), $('#credits'), $('#band')];
+  function measureChip() {
+    const w = followEl.offsetWidth, l = (innerWidth - w) / 2, end = topBottom + 12 + followEl.offsetHeight;
+    chipBlocked = phoneLayout() && panels.some(p => p.offsetWidth && p.offsetTop < end && (p.id === 'band' || (p.offsetLeft < l + w && p.offsetLeft + p.offsetWidth > l)));
+    followEl.style.visibility = chipBlocked ? 'hidden' : '';
+  }
+  // in the next frame, not inside the observer: --top-b resizes the panels it watches, and Safari reports that as an
+  // error ("ResizeObserver loop…"), which this page would show
+  let measureAsked = 0;
+  const measureSoon = () => { measureAsked ||= requestAnimationFrame(() => { measureAsked = 0; measureTop(); }); };
+  const watcher = window.ResizeObserver ? new ResizeObserver(measureSoon) : null;
+  for (const p of [...panels, followEl]) watcher?.observe(p);
+  const watchPanel = p => { panels.push(p); watcher?.observe(p); };   // Under the hood, made after this
   measureTop(); addEventListener('resize', measureTop);
-  if (window.ResizeObserver) new ResizeObserver(measureTop).observe($('#top'));   // it wraps to more rows as its text changes
+  watcher?.observe($('#top'));   // it wraps to more rows as its text changes
   function frame({ camSun, camFocus }) {
     if (performance.now() - lastDate > 200) { lastDate = performance.now(); const d = headerDate(clock.jd, PHONE); if (d !== shownDate) { shownDate = d; $('#tDate').textContent = d; } syncRate(); }
     const dist = 'View ' + viewWidth(2 * camFocus * Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + ' wide';
@@ -265,9 +305,9 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
     if (show !== followOn) { followOn = show; followEl.style.display = show ? '' : 'none'; }
     if (show && followEl.style.top !== top) followEl.style.top = top;   // under the header, which wraps to rows on a phone
     if (show && followEl.dataset.n !== name) { followEl.dataset.n = name; $('#followN').textContent = name; }
-    updateLabels(camSun, camFocus);
+    updateLabels(camSun, camFocus); updateHover();
   }
 
   renderLayers(); syncRate();
-  return { caption, showCard, renderLayers, tourLabel, frame, start() { started = true; }, set onShare(fn) { onShare = fn; } };
+  return { caption, showCard, renderLayers, tourLabel, frame, watchPanel, start() { started = true; }, set onShare(fn) { onShare = fn; } };
 }

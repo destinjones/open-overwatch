@@ -46,7 +46,7 @@ export function createNerd({ renderer, quality, small, exo, moons }) {
         : `<p class="note">${esc(accErr || 'measuring…')}</p>`}`;
   }
   function toggle() {
-    el.hidden = !el.hidden;
+    el.hidden = !el.hidden; document.documentElement.classList.toggle('nerd-open', !el.hidden);   // solar.html moves the chip and the caption clear of it
     if (!el.hidden) { if (!acc && !accErr) accuracy(); render(); timer = setInterval(render, 500); } else clearInterval(timer);
   }
   addEventListener('keydown', e => { if (e.key === '`' && !/input|textarea/i.test(e.target.tagName)) toggle(); });

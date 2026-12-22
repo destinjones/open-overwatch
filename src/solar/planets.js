@@ -113,8 +113,8 @@ export function createPlanets({ scene, sunView, renderer }) {
       posAt: (jd, out) => (key === 'earth' ? earthPosition(jd, out) : planetPosition(key, jd, out)),   // also for the light-delay ghost
       info() {
         const el = planetElements(key, b.jd ?? 0), dE = b.pos.distanceTo(byKey.earth.pos);
-        return [['Distance from Sun', distance(b.pos.length())], ['From Earth', key === 'earth' ? '—' : distance(dE) + ' · light ' + lightTime(dE)],
-          ['Year', period(periodDays(el.a))], ['Radius', Math.round(radiusKm).toLocaleString('en-US') + ' km'], ['Orbit tilt', (el.i / DEG).toFixed(2) + '°']];
+        return [['Distance from Sun', distance(b.pos.length())], ...(key === 'earth' ? [] : [['From Earth', distance(dE) + ' · light ' + lightTime(dE)]]),
+          ['Year', period(periodDays(el.a))], ['Radius', Math.round(radiusKm).toLocaleString('en-US') + ' km'], ['Orbit tilt', Math.abs(el.i / DEG).toFixed(2) + '°']];
       } });
     if (key !== 'earth') Sharpen.need(() => Sharpen.px(b) > 0.5, planetTexture(key), firstMap);
     if (HAS_4K.has(key)) Sharpen.cycle(() => Sharpen.px(b) > innerHeight * SHARP, () => Sharpen.px(b) < innerHeight * DULL, sharpTexture(key), planetTexture(key), t => swapTexture(mesh.material.uniforms.map, t));

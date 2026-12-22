@@ -31,7 +31,7 @@ function fakeDom({ width = 1280 } = {}) {
   });
   const document = {
     querySelector: el, querySelectorAll: () => [], activeElement: null, body: { classList: { contains: () => false }, appendChild() {} },
-    documentElement: { classList: { contains: () => false } }, addEventListener() {},
+    documentElement: { classList: { contains: () => false, toggle() {} } }, addEventListener() {},
   };
   Object.assign(globalThis, { document, innerWidth: width, addEventListener() {}, location: { href: 'http://localhost/solar.html', search: '' } });
   globalThis.setInterval = fn => { intervals.push(fn); return intervals.length; };
@@ -169,6 +169,39 @@ test('lists: an eclipse Jump on a phone closes the list too', () => {
   assert.deepEqual(jumps, ['none']);
 });
 
+test('lists: a mission with no position now still opens its card (it used to do nothing)', () => {
+  const p = lists({ width: 400 }), b = world.byKey['craft:Cassini'];
+  p.L.show('missions');
+  assert.match(p.box(), /data-fly="key:craft:Cassini" title="No position at this time: see its card"/);
+  b.launched = false;
+  p.click(inRow({ key: 'craft:Cassini' }));
+  b.launched = true;
+  assert.equal(p.flights[0]?.b, b); assert.equal(p.flights[0].listOpen, 'none', 'the list closes first on a phone');
+});
+
+test('layout: the phone rules in solar.html and phoneLayout() agree, and nothing sits at a fixed distance under the header', () => {
+  assert.match(css, /@media \(max-width: 900px\), \(max-width: 1000px\) and \(max-height: 480px\)\{/);
+  for (const [w, h, phone] of [[390, 844, true], [900, 1200, true], [901, 700, false], [932, 430, true], [1000, 480, true], [1000, 481, false], [1024, 400, false]]) {
+    Object.assign(globalThis, { innerWidth: w, innerHeight: h }); assert.equal(world.phoneLayout(), phone, `${w}x${h}`);
+  }
+  delete globalThis.innerHeight;
+  for (const id of ['#dock', '#card', '#nerd']) assert.match(css, new RegExp(`\\n${id}\\{[^}]*top:var\\(--pt\\)`), id);
+  assert.match(read('src/solar/ui.js'), /setProperty\('--top-b'/, 'the header is measured');
+  for (const s of ['top', 'right', 'bottom', 'left']) assert.ok(css.includes(`env(safe-area-inset-${s},0px)`), s);
+  assert.match(css, /pointer:coarse[\s\S]*?#search input\{min-height:44px;font-size:16px\}/, 'iOS zooms into smaller boxes');
+  assert.doesNotMatch(css, /\.lbl\{[^}]*pointer-events:auto/, 'a drag begun on a label reaches the view');
+  assert.match(css, /\n#search\{[^}]*z-index:1/, 'the results lie over the clock on its second row, not under it');
+  assert.match(css, /\.nerd-open #follow,\.nerd-open #cap\{left:/, 'the chip and the caption make room for Under the hood');
+  assert.match(read('src/solar/nerd.js'), /classList\.toggle\('nerd-open'/);
+  assert.match(read('src/solar/lists.js'), /e\.type === 'occultation' \? 1800 : 1500/, 'an occultation needs room for Earth beside the list');
+});
+
+test('phone: the tour, the light pulse and the alignment close the menu that covers them', () => {
+  const ui = read('src/solar/ui.js');
+  assert.match(ui, /story\.stopTour\(\); return; \} clearPhone\(\); story\.startTour\(\)/);
+  assert.match(ui, /clearPhone\(\); story\.startPulse\(\)/); assert.match(ui, /clearPhone\(\); story\.findAlignment\(\)/);
+});
+
 // ---------------------------------------------------------------- search
 function search() {
   const dom = fakeDom(), flights = [];
@@ -291,13 +324,12 @@ test('header clock: a phone keeps "UTC" (dropping the year while it is this year
 test('phone: a new details card closes the list and Under the hood, which share its place and draw over it', () => {
   const z = (sel, text) => +(text.match(new RegExp(`${sel}\\{[^}]*z-index:(\\d+)`)) || [])[1];
   assert.ok(z('#list', css) > z('#card', css) && z('#nerd', css) > z('#card', css), 'both draw over the card');
-  assert.match(phoneCss, /#card\{left:10px;right:10px;width:auto;top:auto;bottom:86px/);
-  assert.match(phoneCss, /#list\{left:10px;right:10px;width:auto;top:auto;bottom:86px/, 'in the same place');
+  assert.match(phoneCss, /#dock,#card,#list,#nerd,#credits\.open\{left:var\(--pl\);right:var\(--pr\);width:auto;top:auto;bottom:var\(--pb\)\}/, 'all in the same place');
   const ui = read('src/solar/ui.js'), start = ui.indexOf('  function showCard(b) {'), body = ui.slice(start, ui.indexOf('\n  }\n', start));
   const fresh = body.indexOf("$('#cardB').innerHTML"), same = body.indexOf('markTimeline(); return; }');
-  const close = body.indexOf("$('#listX').click()"), nerd = body.indexOf("$('#nerd .x').click()");
-  assert.ok(same > 0 && close > same && nerd > same && close < fresh && nerd < fresh, 'on a new card only (the 1 s refresh of the same card leaves an opened list alone)');
-  assert.match(body, /if \(innerWidth <= 900\) \{/, "at the phone layout's width");
+  const close = body.indexOf('if (phoneLayout()) closeSheets();'), sheets = ui.slice(ui.indexOf('  function closeSheets() {'));
+  for (const s of ["$('#listX').click()", "$('#nerd .x').click()", 'showCredits(false)']) assert.ok(sheets.slice(0, 500).includes(s), s);
+  assert.ok(same > 0 && close > same && close < fresh, 'on a new card only (the 1 s refresh of the same card leaves an opened list alone)');
 });
 
 test('solar.html: the credits stay reachable on a phone (a menu button opens them as a sheet)', () => {
@@ -314,7 +346,7 @@ test('solar.html: the credits stay reachable on a phone (a menu button opens the
   assert.match(ui, /const focusBack = \(\) => \{ const m = \$\('#menuBtn'\); \(m\.offsetParent \? m : creditsBtn\)\.focus\(\); \}/, 'to the menu button, or the Credits button where the menu button is hidden');
   assert.match(ui, /\$\('#menuBtn'\)\.onclick = \(\) => \{ if \(\$\('#dock'\)\.classList\.toggle\('open'\)\) showCredits\(false\); \}/, 'opening the menu closes the sheet');
   const card = ui.slice(ui.indexOf('function showCard'), ui.indexOf("$('#cardB').innerHTML"));
-  assert.match(card, /if \(innerWidth <= 900\) \{[^}]*showCredits\(false\)/, 'a new card on a phone closes the sheet too');
+  assert.match(card, /if \(phoneLayout\(\)\) closeSheets\(\)/, 'a new card on a phone closes the sheet too');
 });
 
 test('solar.html: the description counts what the view really has', () => {

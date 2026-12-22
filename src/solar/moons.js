@@ -49,7 +49,12 @@ function surfaceTexture(seed, hex, style) {
   const lat = () => H / 2 + Math.asin(2 * rnd() - 1) / Math.PI * H;      // uniform over the sphere
   g.fillStyle = hex; g.fillRect(0, 0, W, H);
   for (let k = 0; k < 260; k++) blob(rnd() * W, lat(), 6 + rnd() * 34, `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + rnd() * 0.06})`);
-  g.filter = 'blur(6px)'; g.drawImage(c, 0, 0); g.filter = 'none';     // soft albedo patches, not discs
+  // soft albedo patches, not discs. Safari's canvas has no filter: there, down to 1/12 size in two steps and back up, smoothed
+  if ('filter' in g) { g.filter = 'blur(6px)'; g.drawImage(c, 0, 0); g.filter = 'none'; }
+  else {
+    const step = (src, k) => { const o = document.createElement('canvas'), h = o.getContext('2d'); o.width = Math.round(W / k); o.height = Math.round(H / k); h.imageSmoothingQuality = 'high'; h.drawImage(src, 0, 0, o.width, o.height); return o; };
+    g.imageSmoothingQuality = 'high'; g.drawImage(step(step(c, 4), 12), 0, 0, W, H);
+  }
   if (style === 'twoface') {               // leading hemisphere (90°W, u = 0.25) dark
     const grd = g.createLinearGradient(0, 0, W, 0);
     [[0, 0], [0.08, 0.75], [0.25, 0.82], [0.42, 0.75], [0.55, 0], [1, 0]].forEach(([o, a]) => grd.addColorStop(o, `rgba(25,18,12,${a})`));

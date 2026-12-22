@@ -5,7 +5,7 @@ import { LY_AU, PC_AU, radecToEcl, GALACTIC, SUN_TO_GALACTIC_CENTRE_LY } from '.
 import { fetchAsset } from '../core/assets.js';
 import { bigNumber } from '../core/format.js';
 import { LOGDEPTH_V, LOGDEPTH_F, PHONE, STAR_TEXTURE, surfaceMaterial, loadTexture, planetTexture, sharpTexture, Sharpen, toVector3 } from './util.js';
-import { addBody, ORIGIN, layer, layerOn, onLayers } from './world.js';
+import { addBody, byKey, ORIGIN, layer, layerOn, onLayers } from './world.js';
 
 export function createDeepSpace({ scene, camera, renderer }) {
   // ---- heliopause: where the solar wind meets interstellar space (~120 AU; squashed, it isn't really a sphere)
@@ -70,7 +70,10 @@ export function createDeepSpace({ scene, camera, renderer }) {
     starPoints.frustumCulled = false; starPoints.visible = layerOn('stars'); scene.add(starPoints);
     for (const [idx, name, ly, spectral] of meta.named || []) {
       const p = new THREE.Vector3(pos[idx * 3], pos[idx * 3 + 1], pos[idx * 3 + 2]);
-      named.push(addBody({ key: 'star:' + name, name, kind: 'star', color: '#fff3d6', radius: 0, pos: p, fixed: true, star: true, ly, absmag: absmag[idx], layer: 'stars',
+      // two stars can share a name (p Eridani A and B): each needs its own key, or focusing the first finds the second.
+      // The view stops where the star's dot, a float32 vertex light-years from the Sun, still sits on its label.
+      const own = 'star:' + name, viewDist = Math.max(1, p.length() * 2e-5);
+      named.push(addBody({ key: byKey[own] ? `${own} ${idx}` : own, name, kind: 'star', color: '#fff3d6', radius: 0, viewDist, minDist: viewDist * 0.7, pos: p, fixed: true, star: true, ly, absmag: absmag[idx], layer: 'stars',
         info: () => [['Distance', ly.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' light-years'], ['= AU', bigNumber(ly * LY_AU) + ' AU'], ['Spectral type', spectral || '—'], ['Light left it', lightLeft(ly)], ['Our radio', radioReach(ly)]] }));
     }
     layer('stars').n = N;

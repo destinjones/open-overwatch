@@ -8,7 +8,7 @@ import { LY_AU } from '../core/units.js';
 import { SimClock, jdFromMs } from '../core/time.js';
 import { smoothLog, Sharpen, PHONE, CALM } from './util.js';
 import { FLIGHT, ease, logLerp, slerpDir, createProgress } from '../core/motion.js';
-import { bodies, byKey, defineLayer, applyLayers, layer } from './world.js';
+import { bodies, byKey, defineLayer, applyLayers, layer, phoneLayout } from './world.js';
 import { createSky } from './sky.js';
 import { createPlanets } from './planets.js';
 import { createMoons } from './moons.js';
@@ -92,7 +92,7 @@ const nav = {
     if (!b) return;
     const wasFree = this.free; this.free = false;
     const sys = b.exo && exo.X.systems.find(s => s.host === b.host);
-    const d1 = dist ?? b.viewDist ?? (b.exo ? (sys ? exo.viewDistance(sys) : 0.25) : Math.max(b.radius * 4, b.kind === 'planet' ? b.radius * 3.2 : b.parent ? b.radius * 5 : 0.002));
+    const d1 = Math.max(b.minDist ?? 0, dist ?? b.viewDist ?? (b.exo ? (sys ? exo.viewDistance(sys) : 0.25) : Math.max(b.radius * 4, b.kind === 'planet' ? b.radius * 3.2 : b.parent ? b.radius * 5 : 0.002)));   // never inside minDist (an old link to a star)
     if (b.exo) exo.load().catch(() => {});
     this.fly = newFly(d1, dur, dir);
     if (this.focus !== b) { this.focus?.onFocus?.(false); b.onFocus?.(true); }
@@ -121,7 +121,7 @@ const nav = {
 renderer.domElement.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && (e.button === 2 || e.ctrlKey || e.shiftKey || e.metaKey)) nav.release(); }, true);   // panning leaves the body behind
 addEventListener('keydown', e => { if (e.key === 'Escape' && !/input|textarea/i.test(e.target.tagName)) nav.release(); });
 const lightDelay = createLightDelay({ scene, nav });
-const eclipses = createEclipses({ scene, nav, clock, story: { stopTour: () => story.stopTour() } });
+const eclipses = createEclipses({ scene, camera, nav, clock, story: { stopTour: () => story.stopTour() } });
 const story = createStory({ scene, clock, nav, caption: (...a) => ui.caption(...a), onTourChange: on => ui.tourLabel(on) });
 const quality = createQuality({ renderer, small, onAutoChange: q => { ui.renderLayers(); ui.caption(`Graphics set to ${q.name}`, 'Lowered automatically for smoother motion. You can change it in the layer panel.', '', 5000); } });
 const ui = createUI({ camera, controls, clock, nav, story, small, deep, quality, exo });
@@ -133,7 +133,9 @@ let retryLoad = () => Promise.resolve();   // set once the loads have started (b
 createLists({ craft, comets, small, clock, find, eclipses, retry: id => retryLoad(id) });
 exo.onChange = () => { applyLayers(); ui.renderLayers(); };
 const nerd = createNerd({ renderer, quality, small, exo, moons });
-document.querySelector('#bNerd').onclick = () => nerd.toggle();
+document.querySelector('#bNerd').onclick = () => { nerd.toggle(); if (nerd.open && phoneLayout()) document.querySelector('#dock').classList.remove('open'); };   // phones: the menu lies over it
+ui.watchPanel(document.querySelector('#nerd'));
+clock.onLimit = () => ui.caption('The clock stops here', 'The positions of the planets are worked out for the years 1800 to 2200 only.', '', 9000, true);
 small.onChange = () => ui.renderLayers();
 small.onNamed = b => find.flyTo(b);
 if (quality.software) setTimeout(() => ui.caption('Slow graphics', SOFTWARE_HINT, '', 15000), 10e3);
