@@ -2,7 +2,7 @@
 // Search everything the globe knows: satellites (name or NORAD number, plus everyday names like "ISS" or "Hubble"),
 // countries, flights (a ticket number goes to the flight finder), volcanoes, big employers and lighthouses once their
 // layers have loaded, and the views in the band ("moon", "eclipses", "tonight"...). "/" opens it on a desktop.
-import { $, esc, fmt } from './env.js';
+import { $, compact, esc, fmt } from './env.js';
 import { state, hooks } from './state.js';
 import { L, syncDock } from './layers.js';
 import { Sats } from './satellites.js';
@@ -96,7 +96,7 @@ function draw(list, q) {
 }
 
 async function pick(r) {
-  if (r.kind === 'view') { const b = $(`#band [data-go="${r.go}"]`); if (b) b.click(); else PRESETS[r.go](); return; }
+  if (r.kind === 'view') { if (compact() && /^(now|weather)$/.test(r.go)) hooks.closeCard?.();   /* a phone hides them while a card is open */ const b = $(`#band [data-go="${r.go}"]`); if (b) b.click(); else PRESETS[r.go](); return; }
   if (r.kind === 'flight') { Flight.find(r.q); return; }
   if (r.kind === 'place') { flyToPlace(r.place); return; }
   if (r.kind === 'country') { const o = await Country.byIso(r.iso); if (o) { select(o); Country.fly(o); } return; }

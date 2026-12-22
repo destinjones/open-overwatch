@@ -97,7 +97,7 @@ const failed = what => `<p class="nw-wait">${esc(what)} isn't reachable right no
 function quakesHtml(s24) {
   let h = '';
   if (!s24) h += waiting;
-  else if (!s24.count) h += Quakes.answered ? '<p class="nw-wait">No M2.5+ quakes in the last 24 hours.</p>' : failed('The USGS earthquake feed');
+  else if (!s24.count) h += Quakes.heard ? '<p class="nw-wait">No M2.5+ quakes in the last 24 hours.</p>' : failed('The USGS earthquake feed');
   else {
     const q = s24.strongest;
     h += row(() => { layerOn('quakes'); fly(q.lon, q.lat, 2.2e6, () => select(q)); },
@@ -262,9 +262,9 @@ const data = {};
 let stormsTried = false;   // the globe loads cyclones at boot; if none are in yet, ask once (an empty list is a real answer too)
 async function refresh(force = false) {
   const draw = () => render(data);
-  const q24 = Quakes.list.length ? Promise.resolve() : Quakes.load().catch(() => {});
+  const q24 = Quakes.live.length ? Promise.resolve() : Quakes.load().catch(() => {});
   const jobs = [
-    q24.then(() => { data.s24 = summarizeQuakes(Quakes.list, { since: Date.now() - 864e5 }); }),
+    q24.then(() => { data.s24 = summarizeQuakes(Quakes.live, { since: Date.now() - 864e5 }); }),
     Promise.resolve().then(() => { if (!Storms.list.length && !stormsTried) { stormsTried = true; return Storms.load().catch(() => {}); } })
       .then(() => { data.storms = summarizeStorms(Storms.list); }),
     SRC.week.get(force).then(w => { chartCache.q.week = quakeChart(dailyCounts(w, { days: 7 }), { title: 'Earthquakes M2.5+ per day, last 7 days (UTC)', id: 'nwq7' }); }, () => { chartCache.q.week = failed('The USGS week feed'); }),

@@ -24,7 +24,7 @@ export const test = base.extend({
     await use(log);
   }, { auto: true }],
 
-  errors: [async ({ context, page, net }, use, testInfo) => {
+  errors: [async ({ context, page, net, browserName }, use, testInfo) => {
     const seen = [], allowed = [];
     const own = url => { try { const u = new URL(url); return (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && +u.port === PORT; } catch (e) { return false; } };
     const refused = url => net.blocked.includes(url) || net.media.includes(url) || /celestrak/.test(url) || /\/proxy\?/.test(url);
@@ -36,6 +36,10 @@ export const test = base.extend({
         if (/^Failed to load resource/.test(text)) {   // the browser's own note about a failed request: judged by the response below, or a refusal
           if (refused(url) || !own(url) || OPTIONAL.test(url)) return;
         }
+        // Firefox says the same in its own words, with the address in the text
+        const cors = /Cross-Origin Request Blocked.*? at (https?:\/\/\S+?)\.? \(Reason: CORS request did not succeed/s.exec(text);
+        if (cors && refused(cors[1])) return;
+        if (browserName === 'firefox' && /WebGL (context could not be created|creation failed)/.test(text)) return;   // no GPU and no software WebGL there: the landing page keeps its still picture
         seen.push(`console.error: ${text.slice(0, 300)}${url && !text.includes(url) ? ' @ ' + url : ''}`);
       });
       p.on('response', r => { const url = r.url(); if (own(url) && r.status() >= 400 && !OPTIONAL.test(url) && !/\/proxy\?/.test(url)) seen.push(`HTTP ${r.status()} for ${new URL(url).pathname}`); });

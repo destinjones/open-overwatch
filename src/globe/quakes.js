@@ -34,6 +34,7 @@ export const Quakes = {
     let doc; try { doc = await getJSON(usgsUrl('2.5_day')); } catch (e) { this.liveFailed = true; if (!this.past) this.silent(); throw e; }
     const dataAt = usgsDataAt(doc); this.heard = true; this.liveFailed = false; if (!this.past) this.failed = false;
     const live = this.live = parseUsgs(doc).map(q => stampQuake(q, { dataAt, emsc: had }));   // provenance: USGS at the summary's time, EMSC as a second word
+    for (const q of live) q.kind = 'quake';   // Earth now opens these even while the globe shows the past
     const mags = live.map(q => q.mag);   // before draw() sizes a missing magnitude as 0, which would then disagree with EMSC's
     if (!this.past) this.draw(this.live);
     em.then(list => { if (list !== had && this.live === live) live.forEach((q, i) => { q.prov = stampQuake({ ...q, mag: mags[i] }, { dataAt, emsc: list }).prov; }); });   // EMSC answered later: stamp again

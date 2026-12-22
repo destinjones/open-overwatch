@@ -392,7 +392,7 @@ details.setup[open] > summary::before{transform:rotate(90deg)}
   #hud{left:calc(14px + var(--sl))}
   #toast{bottom:calc(64px + env(safe-area-inset-bottom,0px))}   /* above the bar */
 }
-@media (max-width:360px){ .leaflet-top.leaflet-left{top:2px} #top{column-gap:6px} .stats .chip{padding:3px 4px 2px} .stats{gap:3px} .tabs button{letter-spacing:.06em} }   /* the bell stays on the chips' row */
+@media (max-width:360px){ .brand h1 small{display:none} .leaflet-top.leaflet-left{top:2px} #top{column-gap:6px} .stats .chip{padding:3px 4px 2px} .stats{gap:3px} .tabs button{letter-spacing:.06em} }   /* the bell stays on the chips' row */
 /* a narrow map wraps its credits over two or three lines: the scale bar and the readout stand above them */
 @media (max-width:600px) and (orientation:portrait),(min-width:901px) and (max-width:1440px) and (min-height:501px){ .leaflet-bottom.leaflet-left{bottom:calc(16px + var(--sb))} #hud{bottom:calc(66px + var(--sb))} }
 @media (min-width:901px) and (max-width:1060px) and (min-height:501px){ .leaflet-bottom.leaflet-left{bottom:calc(30px + var(--sb))} #hud{bottom:calc(80px + var(--sb))} }

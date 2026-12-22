@@ -23,7 +23,7 @@ export function initMobile() {
   const set = on => {
     document.body.classList.toggle('m', on);
     if (on) leave ||= build(); else leave?.();
-    if (Now.on) Now.fold(false);
+    if (Now.on) Now.fold(on && $('#card').classList.contains('show'));   // a card folds it to its title, as when one opens
   };
   if (compact()) set(true);
   onCompact(set);

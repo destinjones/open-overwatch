@@ -20,7 +20,7 @@ test('asks first, then answers for where you are', async ({ page }) => {
     /Saturn: up \d+:\d\d PM to Wed \d+:\d\d AM, highest in the S around 11:\d\d PM \(40°\)/,
     /Venus: not up while it's dark/,
     /Jupiter: halfway up in the SE before dawn/,
-    /Orionids peaks in 7 nights/,
+    /Orionids peaks in 8 nights/,   // 2026-10-21 18:25 UT: the night that starts on the 21st
     /Waxing crescent · 10% lit/,
     /Next full Moon: Monday, Oct 26, 4:16 AM · the Hunter's Moon/,
     /Sat, Nov 7: the Moon passes 1\.0° from Venus/,

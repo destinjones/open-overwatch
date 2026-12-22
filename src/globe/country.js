@@ -75,7 +75,7 @@ export const Country = {
   after(o) {
     const q = Quakes.list.filter(k => k.lon != null && inCountry(o.border, k.lon, k.lat)), lh = Lighthouses.list.length ? Lighthouses.list.filter(l => inCountry(o.border, l.lon, l.lat)) : null;
     const top = q.reduce((a, b) => (b.mag > (a ? a.mag : -1) ? b : a), null);
-    const bits = [!Quakes.answered && !q.length ? 'the USGS earthquake feed is not answering' : `${q.length} earthquake${q.length === 1 ? '' : 's'} in 24 h${top ? `, strongest M${top.mag.toFixed(1)}` : ''}`];
+    const bits = [!Quakes.answered && !q.length ? (Quakes.failed ? 'the USGS earthquake feed is not answering' : Quakes.past && !L.quakes.on ? 'earthquakes: switch their layer on to see this date' : 'earthquakes: still loading') : `${q.length} earthquake${q.length === 1 ? '' : 's'} in 24 h${top ? `, strongest M${top.mag.toFixed(1)}` : ''}`];
     if (lh) bits.push(`${fmt(lh.length)} lighthouses mapped`);
     const el = document.getElementById('cnNow'); if (el) el.innerHTML = `<h3>Right now</h3>${bits.map(b => `<div>${esc(b)}</div>`).join('')}`;
     const btn = document.getElementById('cnNewsBtn'); if (btn) btn.onclick = () => this.headlines(o);
