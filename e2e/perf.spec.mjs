@@ -95,12 +95,12 @@ const PAGES = {
     ready: () => (!!(window.OO3D && OO3D.viewer && (!document.querySelector('#boot') || document.querySelector('#boot').classList.contains('out')))) && performance.now(),
     readyTimeout: CI ? 300000 : 150000,
     steps: [
-      ['Layers dock: open', x => x.click('#btnDock')],
+      // wide screens show the panel from the start; phones open it here, and the search card below closes it
+      ['Layers panel: hide and show (phones: open)', async x => { await x.click('#btnDock'); if (!x.phone) { await sleep(500); await x.click('#btnDock'); } }],
       ['Layers: Starlink (~8,000 dots) toggled, then back', async x => { await x.click('#dock [data-ly="starlink"]'); await sleep(4000); await x.click('#dock [data-ly="starlink"]'); }, { settle: 3000 }],
       ['Layers: debris (~3,200 dots) toggled, then back', async x => { await x.click('#dock [data-ly="debris"]'); await sleep(3000); await x.click('#dock [data-ly="debris"]'); }, { settle: 3000 }],
       ['Layers: airports toggled, then back', async x => { await x.click('#dock [data-ly="airports"]'); await sleep(3000); await x.click('#dock [data-ly="airports"]'); }],
       ['Layers: lighthouses and volcanoes toggled, then back', async x => { for (const l of ['lighthouses', 'volcanoes']) await x.click(`#dock [data-ly="${l}"]`); await sleep(3000); for (const l of ['lighthouses', 'volcanoes']) await x.click(`#dock [data-ly="${l}"]`); }],
-      ['Layers dock: close', x => x.click('#btnDock')],
       ['Search: the ISS, its card, close', async x => {
         await x.click('#band [data-go="search"]');
         await x.page.locator('#srQ').fill('iss');

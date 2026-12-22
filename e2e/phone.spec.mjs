@@ -92,7 +92,13 @@ test('2D map: the bottom bar switches between the layers, the map and the intel 
   await expect(page.locator('#rail')).toBeVisible();
   await expect(page.locator('#rail')).not.toHaveClass(/hidden/);
   await expectFitsWidth(page, ['#rail']);
-  await page.locator('#rail label.layer').first().scrollIntoViewIfNeeded();
+  // a row answers a finger (the list was once 0 px high), and so do the base map and the way to the globe above it
+  const row = page.locator('#rail label.layer[data-id="terminator"]'), box = row.locator('input');
+  await page.locator('#layers details.group', { has: page.locator('label.layer[data-id="terminator"]') }).evaluate(d => { d.open = true; });
+  const was = await box.isChecked();
+  await row.tap();
+  await expect(box).toBeChecked({ checked: !was });
+  for (const id of ['#basemap', '#btnGlobe']) await page.locator(id).tap({ trial: true });   // on screen after a scroll, with nothing over it
   await bar.locator('[data-sheet="panel"]').tap();
   await expect(page.locator('#panel')).not.toHaveClass(/hidden/);
   await expect(page.locator('#rail')).toHaveClass(/hidden/);

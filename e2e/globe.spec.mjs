@@ -30,8 +30,12 @@ test('boots with satellites, aircraft and quakes from the feeds', async ({ page,
 
 test('the layer dock switches layers, and they stay switched', async ({ page }) => {
   await openGlobe(page);
+  // on a wide screen the panel is there from the start; the header's button puts it away and brings it back
+  await expect(page.locator('#dock')).toBeVisible();
   await page.locator('#btnDock').click();
-  await expect(page.locator('#dock')).toHaveClass(/\bopen\b/);
+  await expect(page.locator('#dock')).toBeHidden();
+  await page.locator('#btnDock').click();
+  await expect(page.locator('#dock')).toBeVisible();
   const quakes = page.locator('#dock [data-ly="quakes"]');
   await expect(quakes).not.toHaveClass(/\boff\b/);
   await quakes.click();
@@ -44,7 +48,6 @@ test('the layer dock switches layers, and they stay switched', async ({ page }) 
   await page.reload();
   await page.waitForFunction(() => window.OO3D && OO3D.L);
   expect(await page.evaluate(() => [OO3D.L.quakes.on, OO3D.L.ships.on])).toEqual([false, true]);
-  await page.locator('#btnDock').click();
   await expect(page.locator('#dock [data-ly="quakes"]')).toHaveClass(/\boff\b/);
 });
 
