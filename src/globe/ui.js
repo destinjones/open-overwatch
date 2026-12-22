@@ -242,16 +242,29 @@ function syncCard() {
   owners.check(shown, m => !!cardEl.querySelector(`[${m}]`));
 }
 new MutationObserver(syncCard).observe(cardEl, { attributes: true, attributeFilter: ['class'], childList: true });
-/** A phone's card covers the lower part of the view: how many degrees further down to look, so the target (else mid-screen) stands in the middle of what is left. */
-function cardTilt() {
-  const c = $('#card'); if (!compact() || !c.classList.contains('show') || c.offsetWidth < innerWidth * 0.75) return 0;   // held sideways the card stands beside the view
-  const mid = (66 + c.offsetTop) / 2, off = Math.max(0, 1 - 2 * mid / innerHeight);
-  return C.Math.toDegrees(Math.atan(off * Math.tan(camera.frustum.fovy / 2)));
+/** A phone's card covers the lower part of the view, or its right half held sideways: how far (radians) to aim below and to the right of a target, so that it stands in the middle of what is left. */
+function cardShift() {
+  const c = $('#card'), out = { down: 0, right: 0 }; if (!compact() || !c.classList.contains('show')) return out;
+  const half = Math.tan(camera.frustum.fovy / 2);
+  if (c.offsetWidth >= innerWidth * 0.75) out.down = Math.atan(Math.max(0, 1 - (66 + c.offsetTop) / innerHeight) * half);
+  else out.right = Math.atan(Math.max(0, 1 - c.offsetLeft / innerWidth) * half * innerWidth / innerHeight);
+  return out;
+}
+hooks.cardShift = cardShift;   // follow.js, country.js
+/** Fly to `y` metres north and `z` up of a point (its local frame), looking north and `pitch` radians up, turned by the card's shift. */
+function flyAim(at, y, z, pitch, { down, right }) {
+  const T = C.Transforms.eastNorthUpToFixedFrame(at), a = pitch - down, V = (x, n, u) => new C.Cartesian3(x, n, u);
+  const world = v => C.Matrix4.multiplyByPointAsVector(T, v, V(0, 0, 0));
+  camera.flyTo({ destination: C.Matrix4.multiplyByPoint(T, V(0, y, z), V(0, 0, 0)),
+    orientation: { direction: world(V(Math.sin(right), Math.cos(right) * Math.cos(a), Math.cos(right) * Math.sin(a))), up: world(V(0, -Math.sin(a), Math.cos(a))) }, duration: 2.5 });
 }
 export function flyToObject(o) {
   release();
-  const tilt = cardTilt(), flyDeg = (lon, lat, h, pitch) => flyTo(lon, lat, h, Math.max(-90, pitch - tilt));
-  if (o.kind === 'sat') { const st = SatModels.state(o), p = st.ok ? st.pos : o.pt.position, h = C.Cartesian3.magnitude(p) - 6371000; camera.flyToBoundingSphere(new C.BoundingSphere(p, 1), { offset: new C.HeadingPitchRange(0, -0.6, Math.max(2.5e6, h * 0.6)), duration: 2.5 }); }
+  const shift = cardShift(), flyDeg = (lon, lat, h, pitch) => {
+    if (!(shift.down || shift.right)) flyTo(lon, lat, h, pitch);
+    else if (Number.isFinite(lon) && Number.isFinite(lat)) flyAim(C.Cartesian3.fromDegrees(lon, lat, h), 0, 0, C.Math.toRadians(pitch), shift);
+  };
+  if (o.kind === 'sat') { const st = SatModels.state(o), p = st.ok ? st.pos : o.pt.position, h = C.Cartesian3.magnitude(p) - 6371000; const far = Math.max(2.5e6, h * 0.6); flyAim(p, -far * Math.cos(0.6), far * Math.sin(0.6), -0.6, shift); }
   else if (o.kind === 'air') flyDeg(o.cur?.lon ?? o.lon, (o.cur?.lat ?? o.lat) - 0.35, 45000, -50);
   else if (o.kind === 'lighthouse') flyDeg(o.lon, o.lat - 0.025, 7000, -45);
   else if (o.kind === 'airport') flyDeg(o.lon, o.lat - 0.16, 2.4e4, -35);

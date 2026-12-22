@@ -21,6 +21,7 @@ export function release() {
 
 export const Follow = {
   obj: null, getPos: null, ent: null, minPx: 34, glide: null, _T: new C.Matrix4(),
+  down: 0, right: 0, shift: { down: 0, right: 0 }, shiftAt: 0, _last: new C.Cartesian3(),   // aimed below or beside the object, so that a phone's card does not cover it
   _a: new C.Cartesian3(), _b: new C.Cartesian3(), _off: new C.Cartesian3(),   // track()'s scratch: it runs every frame while following
   start(obj, getPos, r, ent, minPx) {
     release();
@@ -29,7 +30,7 @@ export const Follow = {
     const from = C.Matrix4.multiplyByPoint(inv, camera.positionWC, new C.Cartesian3());
     this.glide = { from, to: new C.Cartesian3(-r, -r, r * 0.55), t0: performance.now(), dur: CALM.matches ? 1 : 2200 };   // "Reduce motion": there at once
     this.home = this.glide.to;   // where the cockpit (ops.js) glides back out to
-    Object.assign(this, { obj, getPos, ent, minPx });
+    Object.assign(this, { obj, getPos, ent, minPx, down: 0, right: 0, shiftAt: 0 });
     if (ent.model) ent.model.minimumPixelSize = 0;   // true size while you're next to it (markers have no model)
     ctrl.minimumZoomDistance = 2;
     hooks.clearPresets();
@@ -54,7 +55,17 @@ export const Follow = {
       const dir = C.Cartesian3.normalize(C.Cartesian3.lerp(C.Cartesian3.normalize(g.from, this._a), C.Cartesian3.normalize(g.to, this._b), e, this._a), this._a);
       offset = C.Cartesian3.multiplyByScalar(dir, d, this._off);
       if (k >= 1) this.glide = null;
+    } else if (this.down + this.right > 0 && Math.abs(C.Cartesian3.magnitude(camera.position) / C.Cartesian3.magnitude(this._last) - 1) > 1e-5) {
+      // a zoom moves along the view, which is aimed past the object: take the new distance only, or each zoom would swing the camera round it
+      offset = C.Cartesian3.multiplyByScalar(this._last, C.Cartesian3.magnitude(camera.position) / C.Cartesian3.magnitude(this._last), this._off);
     } else offset = C.Cartesian3.clone(camera.position, this._off);   // camera.position is in the object's frame while following (lookAtTransform copies the offset)
     camera.lookAtTransform(T, offset);
+    const now = performance.now();
+    if (now - this.shiftAt > 250) { this.shiftAt = now; this.shift = hooks.cardShift?.() || this.shift; }   // four times a second: it reads the layout
+    const ease = (v, to) => (CALM.matches || Math.abs(to - v) < 1e-4 ? to : v + (to - v) * 0.12);
+    this.down = ease(this.down, this.shift.down); this.right = ease(this.right, this.shift.right);
+    if (this.down) camera.lookDown(this.down);
+    if (this.right) camera.lookRight(this.right);
+    C.Cartesian3.clone(camera.position, this._last);
   },
 };

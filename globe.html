@@ -225,6 +225,7 @@ body.m #dock.open ~ #card.show{display:none} /* one panel in that slot (mobile.j
 /* guided tour caption */
 #tourcap{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:7;display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;padding:11px 20px;max-width:min(560px,calc(100vw - 24px));opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
 #tourcap.show{opacity:1;transform:translateX(-50%)} #tourcap b{font:900 20px/1.1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:#ff9f5c} #tourcap span{font:500 12.5px/1.4 var(--body);color:var(--ink)}
+body.m #card:has(#btnFocus,#btnFollow){max-height:min(calc(100dvh - 152px),56dvh)}   /* it is about something on the globe: leave room to see it */
 body.touring #wx{display:none}   /* the tour shows weather on the globe, not its panel */
 body.m #tourcap{width:max-content;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 /* weather mode panel (src/globe/weather.js) */

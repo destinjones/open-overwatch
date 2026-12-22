@@ -60,7 +60,13 @@ export const Country = {
   rectangle(o) { const bx = mainBoxWrapped(o.border); return C.Rectangle.fromDegrees(bx[0], bx[1], bx[2] > 180 ? bx[2] - 360 : bx[2], bx[3]); },   // the biggest part: far islands do not drag the view; one that crosses the antimeridian (Russia) has east < west, as Cesium wants
   fly(o) {
     const r = this.rectangle(o), w = r.east < r.west ? r.east + 2 * Math.PI - r.west : r.east - r.west, pad = Math.max(0.15 * w, 0.02), wrap = x => (x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x);
-    camera.flyTo({ destination: C.Rectangle.fromRadians(wrap(r.west - pad), Math.max(-1.45, r.south - pad), wrap(r.east + pad), Math.min(1.45, r.north + pad)), duration: 2.2 });
+    const rect = C.Rectangle.fromRadians(wrap(r.west - pad), Math.max(-1.45, r.south - pad), wrap(r.east + pad), Math.min(1.45, r.north + pad)), shift = hooks.cardShift?.();
+    if (!shift || !(shift.down || shift.right)) { camera.flyTo({ destination: rect, duration: 2.2 }); return; }
+    // a phone's card is open: stand further south (or east), so the country is in the part of the view it leaves free
+    const g = C.Cartographic.fromCartesian(camera.getRectangleCameraCoordinates(rect)), R = 6371e3;
+    const arc = a => Math.min(0.7, Math.asin(Math.min(1, (1 + g.height / R) * Math.sin(a))) - a);   // that angle at the camera, as an arc on the ground
+    const lat = Math.max(-1.45, g.latitude - arc(shift.down));
+    camera.flyTo({ destination: C.Cartesian3.fromRadians(g.longitude + arc(shift.right) / Math.cos(lat), lat, g.height), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }, duration: 2.2 });
   },
 
   /** Card body: facts now, with slots (#cn*) that fill in as the live parts arrive (see after()). */
