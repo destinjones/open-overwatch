@@ -176,7 +176,7 @@ body.lookup #top,body.lookup #band,body.lookup #dock,body.lookup #card,body.look
   #dock{opacity:0;transform:translateY(12px);visibility:hidden;pointer-events:none;transition:opacity var(--t-fast),transform var(--t) var(--ease),visibility 0s var(--t)}
   #dock.open{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity var(--t-fast),transform var(--t) var(--ease)} /* slides up instead of popping in */
   #top{gap:8px;top:calc(10px + var(--ti))} /* an installed app draws under the status bar */ .brand{padding:7px} .brand b,.brand small{display:none} /* emblem only: the bar must fit 360 px */
-  .timebar [data-rate="-3600"],.timebar [data-rate="600"],.timebar #tLive{display:none} .tnow{min-width:0} .tnow b{font-size:11.5px} .tnow span{display:none}
+  .timebar [data-rate="-3600"],.timebar [data-rate="600"],.timebar #tLive{display:none} .tnow{min-width:0} .tnow b{font-size:11.5px} .tnow span{display:none} .tnow b.off{color:var(--mil)}
   .stats{padding:4px} .stats .stat:nth-child(n+3){display:none} .stat{min-width:52px;padding:4px 8px} .stat b{font-size:15px}
   body.no-air .stats .stat:nth-child(n+3){display:block} /* without aircraft, SAT and QK take their places */
   .links{padding:4px} .links a{display:none} /* keep the Layers button: it is the only way to open the dock on a phone */
@@ -225,7 +225,8 @@ body.m #dock.open ~ #card.show{display:none} /* one panel in that slot (mobile.j
 /* guided tour caption */
 #tourcap{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:7;display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;padding:11px 20px;max-width:min(560px,calc(100vw - 24px));opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
 #tourcap.show{opacity:1;transform:translateX(-50%)} #tourcap b{font:900 20px/1.1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:#ff9f5c} #tourcap span{font:500 12.5px/1.4 var(--body);color:var(--ink)}
-body.m #tourcap{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+body.m.touring #wx{display:none}   /* the tour shows weather on the globe, not its panel */
+body.m #tourcap{width:max-content;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 /* weather mode panel (src/globe/weather.js) */
 #wx{position:fixed;bottom:96px;transform:translateY(160%);padding:12px 14px;z-index:5;overflow:auto;overscroll-behavior:contain;opacity:0;pointer-events:none;transition:transform .3s,opacity .2s}
 #wx.show{transform:none;opacity:1;pointer-events:auto}

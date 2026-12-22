@@ -166,6 +166,6 @@ test('re-entry copy: usually ±25%, wider when the two drag estimates disagree (
 });
 
 test('the phone time bar keeps its zone; the fold button looks like its heading', () => {
-  assert.match(src('ui'), /NARROW\.matches \? iso\.slice\(5, 16\)\.replace\('T', ' '\) \+ ' UTC'/);
+  assert.match(src('ui'), /iso\.slice\(NARROW\.matches && iso\.slice\(0, 4\) === String\(new Date\(\)\.getUTCFullYear\(\)\) \? 5 : 0, 16\)\.replace\('T', ' '\) \+ ' UTC'/);
   assert.match(css, /#card h3\.fold>button\.foldbtn\{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;width:100%/);
 });

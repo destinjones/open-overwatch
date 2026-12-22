@@ -120,8 +120,8 @@ export function createFind({ nav, story, small, comets, exo, clock, camera, cont
   }
   async function copyLink() {
     const url = viewLink();
-    try { await navigator.clipboard.writeText(url); caption('Link copied', 'Anyone opening it sees this view, at this moment' + (clock.live ? ' (live).' : '.'), url, 6000, true); }
-    catch (e) { caption('Share this view', url, 'Copy the address above.', 12000, true); }
+    try { await navigator.clipboard.writeText(url); caption('Link copied', 'Anyone opening it sees this view, at this moment' + (clock.live ? ' (live).' : '.'), url, 6000, true); return true; }
+    catch (e) { caption('Share this view', url, 'Copy the address above.', 12000, true); return url; }
   }
   // ---- opening a link. A key names one thing: it is looked up exactly, once whatever holds it has loaded (the stars,
   // the planetary systems and the galaxies are not part of the boot loads), and never replaced by the nearest-sounding

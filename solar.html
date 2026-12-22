@@ -99,7 +99,7 @@ a{color:var(--accent)}
 #cap.hide{opacity:0;pointer-events:none}
 
 #follow{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:999px;color:var(--ink);font:500 12px/1 var(--mono);cursor:pointer;white-space:nowrap;max-width:calc(100% - 2*max(var(--pl),var(--pr)))}
-#follow span{min-width:0;overflow:hidden;text-overflow:ellipsis} #follow i{flex:0 0 auto}   /* a long name is cut, never the "let go" */
+#follow span{min-width:0;line-height:1.4;overflow:hidden;text-overflow:ellipsis} #follow i{flex:0 0 auto}   /* a long name is cut, never the "let go" */
 #follow b{color:var(--accent);font-weight:600} #follow i{font-style:normal;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;font-size:10.5px} #follow:hover i{color:var(--ink)}
 #card{position:fixed;right:var(--pr);top:var(--pt);width:300px;padding:14px 16px;z-index:5;display:none;max-height:calc(100% - var(--pt) - 120px - var(--sab));overflow:auto}
 #card h2{margin:0 0 2px;font:900 24px/1.05 var(--display);letter-spacing:.05em;text-transform:uppercase}
@@ -169,7 +169,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 #list .fly{padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer} #list .fly:hover{color:#fff}
 #list .fly:focus-visible,#list .go:focus-visible,#lys .ly:focus-visible,#credits .x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* fingers: 44 px tap targets (WCAG 2.5.5) */
-@media (pointer:coarse){ .tb{min-width:44px;height:44px} .rung{min-height:44px;padding:13px 12px} .ly,.ly.sub,.btn,#hits button{min-height:44px} .links a,#follow{min-height:44px}
+@media (pointer:coarse){ #card h2{padding-right:34px} .tb{min-width:44px;height:44px} .rung{min-height:44px;padding:13px 12px} .ly,.ly.sub,.btn,#hits button{min-height:44px} .links a,#follow{min-height:44px}
   #card .x,#list .x,#nerd .x,#credits.open .x{min-width:44px;min-height:44px} #cardX{padding:10px 14px;font-size:20px} #menuBtn{min-width:44px;min-height:44px} #search input{min-height:44px;font-size:16px} .tl li button{min-height:44px} }
 
 /* small desktop windows and tablets on their side: the header stays on one row (the wordmark goes, the search box gives way) */

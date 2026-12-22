@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Destin Jones. Open Overwatch, MIT License (see LICENSE and NOTICE).
 // Globe UI: stats, the altitude band and presets, hover tips, the details card, keyboard, and model lighting.
-import { C, $, esc, fmt, setText } from './env.js';
+import { C, $, compact, esc, fmt, setText } from './env.js';
 import { viewer, scene, camera, ctrl, airPts, airIcons, orbitLines, camHeight } from './viewer.js';
 import { L } from './layers.js';
 import { state, hooks } from './state.js';
@@ -25,12 +25,14 @@ export function updateStats() {
   setText($('#sSat'), fmt(sats)); setText($('#sQk'), Quakes.answered ? fmt(Quakes.list.length) : '—');
 }
 // ---- time bar
+const flyDeg = (lon, lat, h, pitch) => flyTo(lon, lat, h, pitch);
 const NARROW = matchMedia('(max-width: 480px)');
 const RATE_TEXT = { '-3600': '1 h/s backwards', 0: 'paused', 1: 'live', 60: '1 min/s', 600: '10 min/s', 3600: '1 h/s' };
 function syncTime() {
   const ms = Time.nowMs(), k = Time.live ? 1 : Time.rate;
   const iso = new Date(ms).toISOString();
-  setText($('#tNow'), NARROW.matches ? iso.slice(5, 16).replace('T', ' ') + ' UTC' : iso.slice(0, 16).replace('T', ' ') + ' UTC');   // phones: MM-DD hh:mm UTC (no year, never no zone)
+  setText($('#tNow'), iso.slice(NARROW.matches && iso.slice(0, 4) === String(new Date().getUTCFullYear()) ? 5 : 0, 16).replace('T', ' ') + ' UTC');   // phones: MM-DD hh:mm UTC (the year only when it is another one, never no zone)
+  $('#tNow').classList.toggle('off', Time.offLive());   // phones hide the words below it: the colour says it is not live
   const mode = Time.live ? 'live' : Time.offLive() ? (k === 1 ? 'real speed' : RATE_TEXT[k] || k + '×') + ' · not live' : RATE_TEXT[k] || k + '×';
   setText($('#tMode'), mode); $('#tMode').classList.toggle('off', Time.offLive());
   for (const b of RATES) b.classList.toggle('on', +b.dataset.rate === (Time.live ? 1 : Time.rate));
@@ -55,7 +57,7 @@ camera.percentageChanged = 0.02; camera.changed.addEventListener(updateBand);
 setInterval(updateBand, 250);   // lookAt/follow moves don't always raise camera.changed
 
 // ---- presets
-function flyDeg(lon, lat, h, pitchDeg) { if (!Number.isFinite(lon) || !Number.isFinite(lat)) return; release(); camera.flyTo({ destination: C.Cartesian3.fromDegrees(lon, lat, h), orientation: { heading: 0, pitch: C.Math.toRadians(pitchDeg), roll: 0 }, duration: 3 }); }
+function flyTo(lon, lat, h, pitchDeg) { if (!Number.isFinite(lon) || !Number.isFinite(lat)) return; release(); camera.flyTo({ destination: C.Cartesian3.fromDegrees(lon, lat, h), orientation: { heading: 0, pitch: C.Math.toRadians(pitchDeg), roll: 0 }, duration: 3 }); }
 export const PRESETS = {
   ground: () => flyDeg(-0.1278, 51.495, 3500, -45),
   air: () => flyDeg(2.5, 46, 1.4e6, -70),
@@ -69,7 +71,9 @@ export const PRESETS = {
 };
 $('#band').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
-  document.querySelectorAll('.go').forEach(x => x.classList.toggle('on', x === b)); PRESETS[b.dataset.go]();
+  document.querySelectorAll('.go').forEach(x => x.classList.toggle('on', x === b));
+  if (compact() && /^(ground|air|earth|geo|moon)$/.test(b.dataset.go)) closeCard();   // a phone's card would lie over the place
+  PRESETS[b.dataset.go]();
 });
 // the destinations scroll sideways where they don't fit (most laptop widths): a mouse wheel scrolls them, and the edge
 // fades show only on a side with more to see. Reads in the scroll event, class writes only on change.
@@ -237,8 +241,15 @@ function syncCard() {
   owners.check(shown, m => !!cardEl.querySelector(`[${m}]`));
 }
 new MutationObserver(syncCard).observe(cardEl, { attributes: true, attributeFilter: ['class'], childList: true });
+/** A phone's card covers the lower part of the view: how many degrees further down to look, so the target (else mid-screen) stands in the middle of what is left. */
+function cardTilt() {
+  const c = $('#card'); if (!compact() || !c.classList.contains('show') || c.offsetWidth < innerWidth * 0.75) return 0;   // held sideways the card stands beside the view
+  const mid = (66 + c.offsetTop) / 2, off = Math.max(0, 1 - 2 * mid / innerHeight);
+  return C.Math.toDegrees(Math.atan(off * Math.tan(camera.frustum.fovy / 2)));
+}
 export function flyToObject(o) {
   release();
+  const tilt = cardTilt(), flyDeg = (lon, lat, h, pitch) => flyTo(lon, lat, h, Math.max(-90, pitch - tilt));
   if (o.kind === 'sat') { const st = SatModels.state(o), p = st.ok ? st.pos : o.pt.position, h = C.Cartesian3.magnitude(p) - 6371000; camera.flyToBoundingSphere(new C.BoundingSphere(p, 1), { offset: new C.HeadingPitchRange(0, -0.6, Math.max(2.5e6, h * 0.6)), duration: 2.5 }); }
   else if (o.kind === 'air') flyDeg(o.cur?.lon ?? o.lon, (o.cur?.lat ?? o.lat) - 0.35, 45000, -50);
   else if (o.kind === 'lighthouse') flyDeg(o.lon, o.lat - 0.025, 7000, -45);

@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Content-Security-Policy: see docs/NOTES.md "Supply chain". Inline scripts are allowed by hash (node brand/tools/sri.mjs --csp after editing one). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/ 'sha256-az2fePO7TYEme4MTqcff0cyInwe4mr+u5M1zVW0i3lI='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/ 'sha256-G4dFAYKgqTpdr5w+l6S+KzP6CHzeQvLZWqq2kO+7eDM='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04060a">
 <title>Open Overwatch · the whole planet, live</title>
@@ -859,7 +859,7 @@ function pick(k) {
   const f = FLEET.find(x => x[0] === k);
   craft = k;
   if (live) mv.src = glb(k);
-  else $('#mvPosterT').textContent = 'Show the ' + f[1] + ' in 3D';
+  else if (gl !== false) $('#mvPosterT').textContent = 'Show the ' + f[1] + ' in 3D';
   mv.alt = '3D model: ' + f[2];
   spec.innerHTML = '<span><b>' + f[1] + '</b> · ' + f[2] + '</span><span>size <b>' + f[3] + '</b></span><span>orbit <b>' + f[4] + '</b></span>';
   picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
@@ -867,9 +867,14 @@ function pick(k) {
 // model-viewer itself loads at the first idle moment after the page has loaded (its module takes a second or two to
 // evaluate: better then than while someone scrolls to it), from the hashed tag in <template id="mvLib">; on Save-Data or
 // a slow connection it waits for a tap
-let mvLoaded = false;
+let mvLoaded = false, gl;
+// without WebGL model-viewer only throws: the picture stays and says why
+function can3d() {
+  if (gl == null) { const x = document.createElement('canvas'), g = x.getContext('webgl2') || x.getContext('webgl'); gl = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); if (!gl) { $('#mvPosterT').textContent = 'This browser has 3D graphics (WebGL) switched off'; $('.viewer .hint').textContent = ''; } }
+  return gl;
+}
 function loadMv() {
-  if (mvLoaded) return;
+  if (mvLoaded || !can3d()) return;
   mvLoaded = true;
   const t = $('#mvLib').content.querySelector('script'), s = document.createElement('script');
   s.type = 'module'; s.crossOrigin = 'anonymous'; s.integrity = t.getAttribute('integrity'); s.src = t.getAttribute('src');
@@ -878,7 +883,7 @@ function loadMv() {
 const whenIdle = fn => { const go = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500)); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); };
 if (slowNet) $('.viewer .hint').textContent = 'tap a spacecraft to load it in 3D';
 else whenIdle(loadMv);
-function engage() { if (live) return; live = true; loadMv(); poster.hidden = true; pick(craft); }
+function engage() { if (live || !can3d()) return; live = true; loadMv(); poster.hidden = true; pick(craft); }
 poster.addEventListener('click', engage);
 FLEET.forEach(f => { const b = document.createElement('button'); b.dataset.k = f[0]; b.textContent = f[1]; b.onclick = () => { engage(); pick(f[0]); }; picker.append(b); });
 pick('iss');

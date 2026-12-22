@@ -77,7 +77,7 @@ function build() {
       <label class="tt-date">UTC <input type="datetime-local" id="ttWhen" aria-label="Date and time, UTC"></label></div>
     <div class="tt-row">${STEPS_BACK.map(([label, back]) => `<button class="chipbtn" data-back="${back}">${esc(label)}</button>`).join('')}<button class="chipbtn" data-live="1">Now</button><button class="chipbtn" data-link="1">Copy link</button></div>
     <div id="ttStatus"></div>
-    <h3 class="tt-h">On this day in history</h3>
+    <h3 class="tt-h">Moments in history</h3>
     <div class="tt-moments">${MOMENTS.map(m => `<button class="chipbtn" data-m="${m.id}" title="${esc(utc(momentMs(m)) + ': ' + m.note)}">${esc(m.name)}<span style="color:var(--faint);margin-left:6px">${new Date(momentMs(m)).getUTCFullYear()}</span></button>`).join('')}</div>
     <details class="tt-what"><summary>What has history, and what is live only</summary><dl>${HISTORY.map(h => `<dt>${h.has ? '✓' : '✗'} ${esc(h.what)}</dt><dd>${h.has ? esc(h.back) + ': ' : ''}${esc(h.src)}</dd>`).join('')}</dl></details>`;
   document.body.append(el);

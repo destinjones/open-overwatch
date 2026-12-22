@@ -35,6 +35,10 @@ Every screen and engine checked: about 100 bugs fixed.
   sky" rating where it never gets dark.
 - Country headlines ask for fresh ones when the saved copy is empty or old.
 - Every page keeps text and buttons clear of a phone's notch when held sideways.
+- Phones: a place picked in Search or flown to stays clear of its card; past dates show their year, in amber; the tour is not
+  covered by the weather panel; "Share this view" in the Solar System says that it copied the link; the 2D map finds the ISS
+  with the satellites off, and its Probe popup closes the sheet it would sit under.
+- The landing page no longer starts its 3D models in a browser without WebGL.
 
 ### Changed
 - Fresh tracks from JPL Horizons for Chandrayaan-2 (to 2027-01-15), Aditya-L1 (to 2027-03-22) and Hayabusa2 (to 2027-03-01).

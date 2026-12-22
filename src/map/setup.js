@@ -4,7 +4,7 @@ import { $, esc, fmt, haversine, isHttp, late, Log, Net, Relay, safeHost, Store,
 import { map } from './mapview.js';
 import { sunAlt as sunElevation } from '../core/sky.js';
 import { Dyn, Layers } from './engine.js';
-import { Detail } from './detail.js';
+import { Detail, openSheet, sheetCover, sheetSide } from './detail.js';
 import { Air, lyAirLocal } from './aircraft.js';
 import { Sats } from './satellites.js';
 import { AisWs, scanArea } from './feeds.js';
@@ -108,6 +108,7 @@ export function buildSetup() {
 /* ============================================================ PROBE: click on open map */
 export const Probe = {
   open(latlng) {
+    if (sheetCover() || sheetSide()) { openSheet('none'); map.invalidateSize(); }   // a phone's open sheet would cover the popup
     const lat = +latlng.lat.toFixed(5), lon = +((((latlng.lng + 540) % 360) - 180).toFixed(5));
     const el = document.createElement('div'); el.className = 'probe';
     const sunEl = sunElevation(lat, lon, Date.now());
@@ -144,6 +145,10 @@ $('#search').addEventListener('submit', async ev => {
   const satExact = Dyn.sats.find(s => s.name.toLowerCase() === ql || String(s.id) === q); if (satExact) return showSat(satExact);
   for (const s of Dyn.ships.values()) if ((s.name || '').toLowerCase() === ql || String(s.id) === q) { Detail.show('ship', s, s.id); flyTo(s.lat, s.lon, 10); return; }
   const satPart = Dyn.sats.find(s => s.name.toLowerCase().includes(ql)); if (satPart) return showSat(satPart);
+  if (/^(iss|zarya|(international )?space station)$/.test(ql)) {   // the satellites are off or still loading: "ISS" is not Issyk-Kul airport
+    if (!Layers.on('sats')) Layers.set('sats', true);
+    await Sats.reload().catch(() => {}); const iss = Sats.iss(); if (iss) return showSat(iss);
+  }
   if (late.findAirport && !/\d/.test(q)) { const ap = await late.findAirport(q); if (ap) { late.showAirport(ap.icao); return; } }   // "LHR", "Heathrow", "Denver" (aviation.js)
   toast('Searching feeds for ' + q + '…');
   // six hex digits may be an ICAO address or a callsign such as CCA981, so try both; one failed lookup doesn't stop the next

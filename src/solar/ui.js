@@ -163,7 +163,11 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
     const card = $('#card'), opening = card.style.display === 'none' || !card.style.display;
     card.style.display = 'block'; card.dataset.key = b.key; markTimeline();
     card.classList.remove('in'); if (opening) { void card.offsetWidth; card.classList.add('in'); }   // a fresh card fades in (solar.html; none with reduced motion)
-    $('#cardB [data-share]').onclick = () => onShare();
+    $('#cardB [data-share]').onclick = async e => {   // said on the button too: a phone's card covers the caption
+      const btn = e.currentTarget, ok = await onShare();
+      if (ok === true) { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Share this view'; }, 2000); }
+      else if (ok) { const f = document.createElement('input'); f.readOnly = true; f.value = ok; f.setAttribute('aria-label', 'Link to this view'); f.style.cssText = 'width:100%;font-size:16px'; btn.replaceWith(f); f.select(); }
+    };
   }
   $('#cardX').onclick = () => showCard(null);
   $('#follow').onclick = () => nav.release();

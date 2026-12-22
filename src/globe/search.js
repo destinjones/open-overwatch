@@ -98,7 +98,7 @@ function draw(list, q) {
 async function pick(r) {
   if (r.kind === 'view') { if (compact() && /^(now|weather)$/.test(r.go)) hooks.closeCard?.();   /* a phone hides them while a card is open */ const b = $(`#band [data-go="${r.go}"]`); if (b) b.click(); else PRESETS[r.go](); return; }
   if (r.kind === 'flight') { Flight.find(r.q); return; }
-  if (r.kind === 'place') { flyToPlace(r.place); return; }
+  if (r.kind === 'place') { if (compact()) hooks.closeCard?.(); flyToPlace(r.place); return; }
   if (r.kind === 'country') { const o = await Country.byIso(r.iso); if (o) { select(o); Country.fly(o); } return; }
   if (r.kind === 'obj') { const o = r.obj, lay = L[o.layer || (o.kind === 'air' ? (o.mil ? 'mil' : 'air') : o.kind === 'volcano' ? 'volcanoes' : o.kind === 'company' ? 'companies' : o.kind === 'launch' ? 'launches' : 'lighthouses')]; if (lay && !lay.on) { lay.on = true; syncDock(); hooks.applyVisibility(); } select(o); flyToObject(o); }
 }
