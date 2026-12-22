@@ -14,14 +14,15 @@ export const Detail = {
    *  the handler only notes the card on the click, which goes on to the map's handler below: a glyph under the pointer wins,
    *  the measure tool still gets its point, and the area's card opens only when nothing else takes the click. */
   area(open) { return e => { e.originalEvent.ooArea = open; }; },
-  /** Phones: the sheet just opened covers the lower half of the map, so pan the selection up into what is still visible
+  /** Phones: the sheet just opened covers the lower half of the map (one side, held sideways), so pan the selection into what is still visible
    *  (after any fly-to in progress, which a pan would cancel). */
   reveal(o) {
     if (!Number.isFinite(o.lat) || !Number.isFinite(o.lon)) return; const id = Sel.id;
     const go = () => {
       if (moving) { map.once('moveend', go); return; }
-      const c = sheetCover(); if (!c || Sel.id !== id) return; const y = map.latLngToContainerPoint([o.lat, o.lon]).y, vis = map.getSize().y - c;
-      if (y < 24 || y > vis - 24) map.panBy([0, y - vis / 2], { duration: .4 });
+      if (Sel.id !== id) return; const p = map.latLngToContainerPoint([o.lat, o.lon]), size = map.getSize(), c = sheetCover(), side = sheetSide();
+      if (c) { const vis = size.y - c; if (p.y < 24 || p.y > vis - 24) map.panBy([0, p.y - vis / 2], { duration: .4 }); }
+      else if (side) { const from = Math.max(0, -side), to = size.x - Math.max(0, side); if (p.x < from + 24 || p.x > to - 24) map.panBy([p.x - (from + to) / 2, 0], { duration: .4 }); }
     };
     setTimeout(go, 80);
   },
@@ -61,20 +62,27 @@ setInterval(() => { // live panels refresh every 2 s, but not while the user is 
   if (Sel.kind && ['air', 'sat', 'ship', 'balloon', 'transit', 'airport'].includes(Sel.kind) && $('#tab-detail').classList.contains('on') && !document.hidden) Detail.render();
 }, 2000);
 window.flyTo = (lat, lon, z) => { const zz = Math.max(map.getZoom(), z || 6); map.flyTo(sheetAware([lat, lon], zz), zz, { duration: 0.8 }); };
-/* ---- phones: an open sheet covers the lower part of the map, so "centre on it" means the middle of what is still visible */
+/* ---- phones: an open sheet covers part of the map (the lower part, or one side when held sideways), so "centre on it" means the middle of what is still visible */
 let moving = false; map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; });
-/** Pixels of the map's height that a phone sheet covers (0 on a desktop, or with no sheet up). */
+/** Held sideways the sheets stand beside the map: pixels of its width covered on the right (the Intel sheet), or minus those on the left (Layers). */
+export function sheetSide() {
+  if (!PHONE.matches) return 0; const m = $('#map').getBoundingClientRect();
+  for (const [q, sign] of [['#panel', 1], ['#rail', -1]]) { const s = $(q); if (s.classList.contains('hidden')) continue; const w = s.getBoundingClientRect().width; return w < m.width * .75 ? sign * w : 0; }
+  return 0;
+}
+/** Pixels of the map's height that a phone sheet covers (0 on a desktop, with no sheet up, or with one beside the map). */
 export function sheetCover() {
-  if (!PHONE.matches) return 0; const m = $('#map'); if (!m) return 0; const mb = m.getBoundingClientRect();
+  if (!PHONE.matches || sheetSide()) return 0; const m = $('#map'); if (!m) return 0; const mb = m.getBoundingClientRect();
   for (const s of [$('#panel'), $('#rail')]) if (s && !s.classList.contains('hidden')) { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(mb.height, mb.bottom - Math.max(r.top, mb.top))); }
   return 0;
 }
-/** The map centre that puts latlng in the middle of the visible part of the map (above a phone sheet) at zoom z: for
+/** The map centre that puts latlng in the middle of the visible part of the map (above or beside a phone sheet) at zoom z: for
  *  flyTo / panTo (Center, search, Follow, Follow ISS). */
-export function sheetAware(latlng, z = map.getZoom()) { const ll = L.latLng(latlng), c = sheetCover(); return c ? map.unproject(map.project(ll, z).add([0, c / 2]), z) : ll; }
+export function sheetAware(latlng, z = map.getZoom()) { const ll = L.latLng(latlng), c = sheetCover(), s = sheetSide(); return c || s ? map.unproject(map.project(ll, z).add([s / 2, c / 2]), z) : ll; }
 export const Tracks = { group: L.layerGroup().addTo(map), clear() { this.group.clearLayers(); } };
 
 /* ---- hover tooltip + click hit testing on the canvas */
+const NO_HOVER = matchMedia('(hover: none)');
 export const Hover = {
   el: null, last: null, key: null, w: 0, h: 0, box: null,
   // the map's offset in #stage and the stage's size, read once and again only after a resize: reading them on every
@@ -82,6 +90,7 @@ export const Hover = {
   geom() { if (!this.box) { const stage = $('#stage').getBoundingClientRect(), rect = $('#map').getBoundingClientRect(); this.box = { x: rect.left - stage.left, y: rect.top - stage.top, w: stage.width, h: stage.height }; } return this.box; },
   hide() { if (!this.last) return; this.el.style.display = 'none'; $('#map').classList.remove('hit'); this.last = null; this.key = null; },
   move(e) {
+    if (NO_HOVER.matches) return;   // a tap sends one mousemove and never a mouseout: the label would stay up
     const h = glyphs.hitTest(e.containerPoint);
     if (!h) { this.hide(); return; }
     if (!this.last) $('#map').classList.add('hit');
@@ -97,7 +106,7 @@ export const Hover = {
 map.on('resize', () => { Hover.box = null; }); addEventListener('resize', () => { Hover.box = null; });
 map.on('mousemove', throttle(e => { Hover.move(e); const h = $('#hudPos'); if (h) h.textContent = `${fmt.ll(e.latlng.lat, ((e.latlng.lng + 540) % 360) - 180)} · Z${map.getZoom().toFixed(1)}`; }, 40));
 map.on('zoomend', () => { const h = $('#hudPos'); if (h) h.textContent = `${fmt.ll(map.getCenter().lat, ((map.getCenter().lng + 540) % 360) - 180)} · Z${map.getZoom().toFixed(1)}`; });
-map.on('mouseout', () => { if (Hover.el) Hover.hide(); });
+map.on('mouseout movestart zoomstart', () => { if (Hover.el) Hover.hide(); });   // moved away under the pointer: the label would name something that is no longer there
 map.on('click', e => {
   if (late.Measure && late.Measure.armed) return;   // the measure tool takes the clicks
   const h = glyphs.hitTest(e.containerPoint);   // a tap on an aircraft, quake... opens its card, even while a place is wanted
@@ -117,10 +126,20 @@ export function openSheet(which) {
   if (which === 'panel' && was) { if ($('#tab-detail').classList.contains('on')) Detail.render(); else if ($('#tab-brief').classList.contains('on') && window.OW) late.Brief.render(); }   // both skip their refreshes while it is down
 }
 $$('#mobilebar button').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.sheet)));
-export function applyLayoutMode() { if (PHONE.matches) { openSheet('none'); } else { $('#rail').classList.remove('hidden'); $('#panel').classList.remove('hidden'); } setTimeout(() => map.invalidateSize(), 50); }
+let wideRail = false;   // the two-rail layout as it was left: was its Layers rail hidden with L?
+/** Sets up the layout the PHONE query asks for. An on-screen keyboard that resizes the window can switch a landscape tablet to
+ *  the phone layout in the middle of typing: the sheet with the field in use stays up, and the rails come back as they were. */
+export function applyLayoutMode() {
+  const rail = $('#rail'), panel = $('#panel'), f = document.activeElement, typing = f && f.matches('input:not([type=checkbox],[type=radio],[type=range]),textarea,select') ? f : null;
+  if (PHONE.matches) { openSheet(!typing ? 'none' : panel.contains(typing) ? 'panel' : rail.contains(typing) ? 'rail' : 'none'); }
+  else { rail.classList.toggle('hidden', wideRail); panel.classList.remove('hidden'); }
+  if (typing) requestAnimationFrame(() => typing.scrollIntoView({ block: 'nearest' }));
+  setTimeout(() => map.invalidateSize(), 50);
+}
 // only when the layout really switches between phone and desktop: rotating a phone, or an on-screen keyboard that resizes
 // the window (in-app browsers), must not close the sheet in use, and a rail hidden with L stays hidden
-try { PHONE.addEventListener('change', applyLayoutMode); } catch (e) { PHONE.addListener(applyLayoutMode); }
+const relayout = () => { if (PHONE.matches) wideRail = $('#rail').classList.contains('hidden'); applyLayoutMode(); };
+try { PHONE.addEventListener('change', relayout); } catch (e) { PHONE.addListener(relayout); }
 try { new ResizeObserver(debounce(() => { map.invalidateSize(); requestDraw(); }, 100)).observe($('#map')); } catch (e) { } // embedded panes can size the map after load
 setInterval(() => { if (document.hidden) return; const el = $('#map'); const sz = map._size; if (!sz || el.clientWidth !== sz.x || el.clientHeight !== sz.y) { map.invalidateSize({ pan: false }); requestDraw(); } }, 1500); // belt and braces for webviews that skip resize events
 $('#btnLogClear').addEventListener('click', () => Log.clear());

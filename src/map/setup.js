@@ -114,7 +114,11 @@ export const Probe = {
     let nearest = null, nd = Infinity; for (const a of Dyn.air.values()) { const d = haversine(lat, lon, a.lat, a.lon); if (d < nd) { nd = d; nearest = a; } }
     el.innerHTML = `<h4>Probe</h4><dl class="kv"><dt>Position</dt><dd>${fmt.ll(lat, lon)}</dd><dt>Sun</dt><dd>${sunEl.toFixed(1)}° · ${sunEl > 0 ? 'daylight' : sunEl > -6 ? 'civil twilight' : sunEl > -18 ? 'twilight' : 'night'}</dd><dt>Place</dt><dd id="pbPlace">…</dd><dt>Weather</dt><dd id="pbWx">…</dd>${nearest ? `<dt>Nearest a/c</dt><dd><a href="#" id="pbNear">${esc(nearest.flight || nearest.r || nearest.hex)}</a> · ${fmt.dist(nd)}</dd>` : ''}</dl>
     <div class="row"><button class="btn small" id="pbScan">Scan area (OSM)</button><button class="btn small" id="pbLocal">Aircraft bubble here</button><button class="btn small" id="pbCopy">Copy</button><button class="btn small" id="pbHere" title="Use this spot for Around me and the Brief (kept on this device, to about 1 km, for 24 h)">I am here</button></div>`;
-    const pop = L.popup({ maxWidth: 340, autoPan: true }).setLatLng(latlng).setContent(el).openOn(map);
+    // clear of the zoom buttons where the map has the width; wider on a low map (a phone held sideways), so its buttons need less scrolling
+    const { x: mw, y: mh } = map.getSize(), beside = mw >= 360 ? 96 : 5, maxWidth = Math.max(200, Math.min(340, mw - beside - 36));
+    const pop = L.popup({ maxWidth, minWidth: mh < 340 ? maxWidth : 50, maxHeight: Math.max(120, mh - 40), autoPan: true, autoPanPaddingTopLeft: [beside, 5], autoPanPaddingBottomRight: [5, 5] }).setLatLng(latlng).setContent(el).openOn(map);
+    // the answers make the popup taller, upwards: pan its title and close button back into view, unless the visitor has moved on
+    const grown = () => { if (pop.isOpen() && map.getBounds().contains(latlng)) pop.update(); };
     $('#pbScan', el).addEventListener('click', async () => { $('#pbScan', el).disabled = true; try { await scanArea(lat, lon); } catch (e) { Log.error('OSM scan: ' + e.message); toast('Scan failed: ' + e.message, 'alert'); } $('#pbScan', el).disabled = false; });
     $('#pbLocal', el).addEventListener('click', () => { map.setView([lat, lon], Math.max(map.getZoom(), 6)); if (!lyAirLocal.on) Layers.set('air_local', true); lyAirLocal.feed.nextAt = 0; toast('Aircraft bubble recentred here'); });
     $('#pbCopy', el).addEventListener('click', () => { const t = `${lat}, ${lon}`; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copied ' + t)).catch(() => toast(t)); });
@@ -122,16 +126,16 @@ export const Probe = {
     if (nearest) $('#pbNear', el).addEventListener('click', ev => { ev.preventDefault(); Detail.show('air', nearest, nearest.hex); });
     Net.json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code&wind_speed_unit=kn`).then(d => {
       const c = d.current || {}; const wx = $('#pbWx', el); if (!wx) return; wx.innerHTML = `${fmt.n(c.temperature_2m, 1)} °C · wind ${fmt.n(c.wind_direction_10m)}° ${fmt.n(c.wind_speed_10m)} kt${c.wind_gusts_10m ? ' G' + fmt.n(c.wind_gusts_10m) : ''} · cloud ${fmt.n(c.cloud_cover)} % · vis ${fmt.dist(c.visibility || 0)}${c.precipitation ? ' · precip ' + fmt.n(c.precipitation, 1) + ' mm' : ''}`;
-    }).catch(e => { const wx = $('#pbWx', el); if (wx) wx.textContent = 'unavailable (' + e.message + ')'; });
+    }).catch(e => { const wx = $('#pbWx', el); if (wx) wx.textContent = 'unavailable (' + e.message + ')'; }).then(grown);
     Net.json(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`, { throttle: 'photon', gap: 800 }).then(d => { const p = d.features?.[0]?.properties || {}; const s = [p.name, p.city || p.town || p.village, p.state, p.country].filter(Boolean).join(', ') || 'no named place nearby'; const pl = $('#pbPlace', el); if (pl) pl.textContent = s; })
-      .catch(() => Net.json(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`, { throttle: 'nominatim', gap: 1200 }).then(d => { const pl = $('#pbPlace', el); if (pl) pl.textContent = d.display_name || 'no named place nearby'; }).catch(e => { const pl = $('#pbPlace', el); if (pl) pl.textContent = 'unavailable'; }));
+      .catch(() => Net.json(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`, { throttle: 'nominatim', gap: 1200 }).then(d => { const pl = $('#pbPlace', el); if (pl) pl.textContent = d.display_name || 'no named place nearby'; }).catch(e => { const pl = $('#pbPlace', el); if (pl) pl.textContent = 'unavailable'; })).then(grown);
   },
 };
 
 
 /* ============================================================ SEARCH */
 $('#search').addEventListener('submit', async ev => {
-  ev.preventDefault(); const q = $('#q').value.trim(); if (!q) return; const ql = q.toLowerCase();
+  ev.preventDefault(); const q = $('#q').value.trim(); if (!q) return; $('#q').select(); const ql = q.toLowerCase();
   const m = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/); if (m) { if (Locate.picking) Locate.setHere(+m[1], +m[2]); map.flyTo([+m[1], +m[2]], Math.max(map.getZoom(), 8)); return; }   // after a failed location fix, coordinates say where the visitor is
   // the card first, then the fly: on a phone the card's sheet decides where "centre" is (window.flyTo centres above it)
   for (const a of Dyn.air.values()) if ([a.hex, a.flight, a.r].some(v => v && String(v).toLowerCase() === ql)) { Detail.show('air', a, a.hex); flyTo(a.lat, a.lon, 8); return; }

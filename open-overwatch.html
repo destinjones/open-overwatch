@@ -47,6 +47,8 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%} /* no page pin
   --dur-fast:var(--oo-dur-fast,.14s); --dur:var(--oo-dur,.22s); --dur-slow:var(--oo-dur-slow,.36s);
   --r-sm:var(--oo-radius-sm,4px); --r:var(--oo-radius,6px); --r-lg:var(--oo-radius-lg,12px);
   --shadow-pop:var(--oo-shadow-pop,0 14px 40px rgba(0,0,0,.55)); --tap:44px;
+  /* the notch and the home indicator: --sb is 0 on phones, where the bottom bar already stands clear of it */
+  --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px); --sb:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -66,7 +68,7 @@ a{color:var(--accent)}
 .ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 
 /* nameplate bar */
-#top{height:var(--top-h);flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:0 14px;padding-top:env(safe-area-inset-top,0px);
+#top{height:calc(var(--top-h) + env(safe-area-inset-top,0px));flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:0 calc(14px + var(--sr)) 0 calc(14px + var(--sl));padding-top:env(safe-area-inset-top,0px);
   background:linear-gradient(180deg,#0a0f16,var(--panel-solid));border-bottom:1px solid var(--line);position:relative;z-index:1200}
 #top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--line-glow),transparent)}
 .brand{display:flex;align-items:center;gap:11px;min-width:0;flex:0 0 auto} /* never shrinks under the clocks/chips; lower-priority items drop out instead (see the header tiers) */
@@ -88,7 +90,7 @@ a{color:var(--accent)}
 #btnAudio.on{border-color:var(--vibe);color:var(--vibe);box-shadow:0 0 12px rgba(180,140,255,.18)}
 #btnAudio .alabel{font-family:var(--font-display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 #vis{width:54px;height:18px;display:block}
-#audioPop{position:absolute;right:14px;top:calc(var(--top-h) + 6px);width:340px;max-width:calc(100vw - 28px);background:var(--panel-solid);border:1px solid var(--line-strong);border-radius:var(--r);z-index:1400;box-shadow:var(--shadow-pop);padding:10px 12px 12px;animation:popin var(--dur) var(--ease)}
+#audioPop{position:absolute;right:calc(14px + var(--sr));top:calc(100% + 6px);width:340px;max-width:calc(100vw - 28px);max-height:var(--pop-max,70vh);overflow:auto;overscroll-behavior:contain;background:var(--panel-solid);border:1px solid var(--line-strong);border-radius:var(--r);z-index:1400;box-shadow:var(--shadow-pop);padding:10px 12px 12px;animation:popin var(--dur) var(--ease)}
 @keyframes popin{from{opacity:0;transform:translateY(-4px)}}
 #audioPop[hidden]{display:none}
 .ahead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -98,7 +100,7 @@ a{color:var(--accent)}
 .amode.on{border-color:var(--vibe);background:var(--vibe-dim)} .amode.on b{color:var(--vibe)}
 .alist{display:grid;gap:3px;max-height:38vh;overflow:auto}
 .aitem{display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:transparent;border:1px solid var(--line);border-radius:3px;padding:6px 8px;cursor:pointer;text-align:left}
-.aitem .aname{font:600 13px/1.2 var(--font-body);color:var(--ink)} .aitem .adesc{grid-column:1;color:var(--ink-faint);font-size:11px} .aitem .atag{grid-row:1/3;align-self:center;font-family:var(--font-mono);font-size:10px;color:var(--ink-faint);letter-spacing:.06em}
+.aitem .aname{font:600 13px/1.2 var(--font-body);color:var(--ink)} .aitem .adesc{grid-column:1;color:var(--ink-faint);font-size:11px} .aitem .aname{grid-column:1} .aitem .atag{grid-column:2;grid-row:1/3;align-self:center;font-family:var(--font-mono);font-size:10px;color:var(--ink-faint);letter-spacing:.06em}
 .aitem:hover{border-color:var(--vibe)} .aitem.on{border-color:var(--vibe);background:var(--vibe-dim)} .aitem.on .aname{color:var(--vibe)}
 .atags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .acredit{font-size:11px;color:var(--ink-faint);line-height:1.4;margin:8px 0 0} .acredit a{color:var(--ink-dim)}
@@ -131,7 +133,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center} /* links styl
 #mapwrap::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:500;box-shadow:inset 0 0 140px rgba(0,0,0,.65)}
 .corner{position:absolute;width:18px;height:18px;border:1.5px solid rgba(125,255,166,.45);pointer-events:none;z-index:501}
 .corner.tl{left:10px;top:10px;border-right:0;border-bottom:0} .corner.tr{right:10px;top:10px;border-left:0;border-bottom:0} .corner.bl{left:10px;bottom:10px;border-right:0;border-top:0} .corner.br{right:10px;bottom:10px;border-left:0;border-top:0}
-#hud{position:absolute;left:14px;bottom:34px;z-index:502;pointer-events:none;font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);display:grid;gap:2px;text-shadow:0 1px 2px #000}
+#hud{position:absolute;left:14px;bottom:calc(50px + var(--sb));z-index:502;pointer-events:none;font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);display:grid;gap:2px;text-shadow:0 1px 2px #000}
 #hud span{white-space:nowrap} #hud b{color:var(--accent);font-weight:500} #hudAudio{color:var(--vibe)}
 .leaflet-container{font:inherit;background:#04070a}
 .leaflet-control-attribution{background:rgba(4,6,10,.7)!important;color:var(--ink-faint)!important;font:10px/1.3 var(--font-body)!important}
@@ -140,6 +142,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center} /* links styl
 .leaflet-bar a:hover{background:var(--panel-2)!important;color:var(--accent)!important}
 .leaflet-bar{border:1px solid var(--line-strong)!important;box-shadow:none!important}
 .leaflet-top.leaflet-left{top:14px;left:34px}
+.leaflet-bottom{bottom:var(--sb)} .leaflet-container .leaflet-left{margin-left:var(--map-l,0px)} .leaflet-container .leaflet-right{margin-right:var(--map-r,0px)}
 .leaflet-control-scale{margin-left:14px!important;margin-bottom:14px!important}
 .leaflet-control-scale-line{background:rgba(4,6,10,.7)!important;color:var(--ink-dim)!important;border-color:var(--ink-faint)!important;font-family:var(--font-mono)!important;font-size:10px!important}
 .glyph-canvas{pointer-events:none;position:absolute;left:0;top:0}
@@ -155,6 +158,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center} /* links styl
 #rail,#panel{width:var(--rail-w);flex:0 0 auto;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:1000}
 #panel{width:var(--panel-w);border-right:0;border-left:1px solid var(--line)}
 #rail.hidden,#panel.hidden{display:none}
+/* the rail scrolls as a whole when the window is too short for its fixed parts plus a usable layer list */
+#rail{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent} #rail > *{flex-shrink:0} #rail #layers{flex:1 0 0px;min-height:180px}
+#panel{padding-bottom:var(--sb)}
 .scroll{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .views{padding:12px 12px 10px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .views .label{grid-column:1/-1;margin-bottom:2px}
@@ -191,7 +197,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center} /* links styl
 .pill{font-family:var(--font-mono);font-size:11px;padding:2px 7px;border:1px solid var(--line-strong);border-radius:12px;color:var(--ink-dim);cursor:pointer;user-select:none;background:transparent;transition:border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease)}
 .pill:hover{border-color:var(--ink-faint);color:var(--ink)}
 .pill.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
-.railfoot{padding:8px 14px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
+.railfoot{padding:8px 14px calc(8px + var(--sb));border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
 select.sel{background:var(--panel-2);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:5px 8px;font-size:12px;font-family:var(--font-mono);max-width:100%}
 
 /* intel panel */
@@ -278,6 +284,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:12px 0}
 .field{display:grid;gap:4px}
 .field input{background:var(--panel-2);border:1px solid var(--line-strong);border-radius:var(--r-sm);transition:border-color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease);padding:7px 9px;font-family:var(--font-mono);font-size:12px;width:100%}
 .field small{color:var(--ink-faint);font-size:11px;line-height:1.35}
+#newsQ{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line-strong);border-radius:3px;padding:4px 7px;font-size:11px}   /* the news layer's query (feeds.js) */
 .field small a{color:var(--ink-dim)}
 .prose{padding:12px 14px;font-size:13px;line-height:1.5;color:var(--ink-dim)}
 .prose h3{margin:14px 0 6px;font:700 13px/1.2 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
@@ -301,13 +308,13 @@ details.setup[open] > summary::before{transform:rotate(90deg)}
 .probe .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 
 /* splash + welcome */
-#splash{position:fixed;inset:0;z-index:3500;background:radial-gradient(ellipse at 50% 40%,#0c1520 0%,#04060a 65%);display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .6s var(--ease-in-out);overflow:hidden}
+#splash{position:fixed;inset:0;z-index:3500;background:radial-gradient(ellipse at 50% 40%,#0c1520 0%,#04060a 65%);display:flex;padding:calc(24px + env(safe-area-inset-top,0px)) calc(24px + var(--sr)) calc(24px + env(safe-area-inset-bottom,0px)) calc(24px + var(--sl));transition:opacity .6s var(--ease-in-out);overflow:hidden auto;overscroll-behavior:contain}   /* .splash has margin:auto: centred when it fits, scrolled from its top when it does not */
 #splash.out .splash{transform:translateY(-8px) scale(.985);transition:transform .6s var(--ease-in-out)}
 /* rendered globe (brand/hero): the airglow crest sits 65% down the image and is pinned just below the Enter buttons */
-.splash-globe{--crest:65%;--gap:245px;position:absolute;left:50%;top:calc(50% + var(--gap));width:max(100vw,1920px);aspect-ratio:16/10;transform:translate(-50%,calc(-1 * var(--crest)));background:url("brand/hero/hero-wide.webp") center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%);mask-image:linear-gradient(180deg,transparent 0,#000 22%);pointer-events:none;opacity:0;animation:globein 1.6s .1s ease-out forwards}
+.splash-globe{--crest:65%;--gap:245px;position:fixed;left:50%;top:calc(50% + var(--gap));width:max(100vw,1920px);aspect-ratio:16/10;transform:translate(-50%,calc(-1 * var(--crest)));background:url("brand/hero/hero-wide.webp") center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%);mask-image:linear-gradient(180deg,transparent 0,#000 22%);pointer-events:none;opacity:0;animation:globein 1.6s .1s ease-out forwards}
 @media (orientation:portrait){.splash-globe{--crest:33.5%;--gap:250px;width:100vw;aspect-ratio:9/16;background-image:url("brand/hero/hero-tall.webp")}}
 @keyframes globein{to{opacity:1}}
-.splash{position:relative}
+.splash{position:relative;margin:auto}
 #splash[hidden]{display:none}
 #splash.out{opacity:0;pointer-events:none}
 .splash{width:min(640px,100%);display:grid;gap:14px;text-align:left}
@@ -339,7 +346,7 @@ details.setup[open] > summary::before{transform:rotate(90deg)}
 .wnote{font-size:12.5px;line-height:1.4;color:var(--warn);border:1px solid var(--warn);border-radius:3px;padding:6px 9px;margin-bottom:10px}
 
 /* toast */
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:var(--panel-solid);border:1px solid var(--line-strong);border-left:3px solid var(--accent);padding:9px 14px;border-radius:var(--r);font-size:13px;line-height:1.4;z-index:3000;max-width:min(92vw,520px);opacity:0;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);pointer-events:none;box-shadow:var(--shadow-pop)}
+#toast{position:fixed;width:max-content;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:var(--panel-solid);border:1px solid var(--line-strong);border-left:3px solid var(--accent);padding:9px 14px;border-radius:var(--r);font-size:13px;line-height:1.4;z-index:3000;max-width:min(92vw,520px);opacity:0;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);pointer-events:none;box-shadow:var(--shadow-pop)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.alert{border-left-color:var(--emg)}
 
@@ -351,20 +358,26 @@ details.setup[open] > summary::before{transform:rotate(90deg)}
 @media (min-width:901px) and (max-width:1420px){ .clocks span:nth-child(2){display:none} }
 @media (min-width:901px) and (max-width:1300px){ .clocks{display:none} #btnAudio{min-width:0} #btnAudio .alabel{display:none} }
 @media (min-width:901px) and (max-width:1120px){ .brand h1 small{display:none} #chipKp{display:none} .chip{min-width:48px;padding:3px 6px 2px} #search{flex-basis:180px} }
-@media (max-width:900px){
-  :root{--top-h:auto}
-  #top{flex-wrap:wrap;gap:8px 10px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+/* phones: up to 900 px wide, and any phone held sideways (large ones are wider than that). The same query is in measure.css, weather.css
+   and PHONE in src/map/util.js */
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+  :root{--top-h:auto;--sb:0px;--map-l:var(--sl);--map-r:var(--sr)}
+  #top{height:auto;flex-wrap:wrap;gap:8px 10px;padding:8px calc(12px + var(--sr)) 8px calc(12px + var(--sl));padding-top:calc(8px + env(safe-area-inset-top,0px))}
   .brand .tag,.clocks{display:none}
   .stats{margin-left:0;flex-wrap:wrap}
   #search{flex:1 1 100%;order:5}
-  #audioPop{right:8px;left:8px;width:auto;top:calc(100% + 6px)} /* --top-h is auto here, so the desktop calc() would be invalid */
+  #audioPop{right:calc(8px + var(--sr));left:max(8px + var(--sl),100% - 430px - var(--sr));width:auto}
   /* phones: a compact header (audio and alert buttons as icons) and sheets that leave the map most of the screen */
   #btnAudio{min-width:0;padding:7px 10px} #btnAudio canvas,#btnAudio .alabel{display:none} #btnSound span{display:none}
   .stats{flex-wrap:nowrap;gap:4px} .stats .chip{min-width:0;padding:3px 7px 2px}   /* chips, audio and bell on one row */
-  #rail,#panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:min(48vh,460px);z-index:1001;border:0;border-top:1px solid var(--line-strong);border-radius:10px 10px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #rail,#panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:min(48vh,460px);max-height:100%;z-index:1001;border:0;border-top:1px solid var(--line-strong);border-radius:10px 10px 0 0;padding:0 var(--sr) 0 var(--sl)}   /* the bar below keeps clear of the home indicator */
+  /* the Layers sheet is one scroller: compact views, the base map and the buttons, then every layer, then the key */
+  #rail #layers{flex:none;min-height:0;overflow:visible;order:2} #rail .legend{order:3;border-bottom:0} #rail .railfoot{order:1;border-top:0;border-bottom:1px solid var(--line);padding-bottom:8px}
+  #rail .views{grid-template-columns:repeat(6,1fr);padding:4px 12px 8px} #rail .view{grid-column:span 2;min-height:var(--tap);align-content:center;padding:4px 8px} #rail .view:nth-last-child(-n+2){grid-column:span 3} #rail .view small{display:none}
+  .railfoot .sel{flex:1 1 100%;min-width:0} .railfoot .btn{flex:1 1 auto;justify-content:center}
   #rail.hidden,#panel.hidden{display:none}
   #rail,#panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel-solid)}   /* a blur under a sheet over the live map is redone on every map frame, and at 94% opacity it barely shows */
-  #mobilebar{display:flex;flex:0 0 auto;border-top:1px solid var(--line);background:var(--panel-solid);padding-bottom:env(safe-area-inset-bottom,0px);z-index:1300}
+  #mobilebar{display:flex;flex:0 0 auto;border-top:1px solid var(--line);background:var(--panel-solid);padding:0 var(--sr) env(safe-area-inset-bottom,0px) var(--sl);z-index:1300}
   #mobilebar button{flex:1;background:none;border:0;padding:7px 4px 8px;min-height:52px;font-family:var(--font-display);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12.5px;color:var(--ink-dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;transition:color var(--dur-fast) var(--ease)}
   #mobilebar button .ico{width:18px;height:18px}
   #mobilebar button.on{color:var(--accent)}
@@ -376,8 +389,34 @@ details.setup[open] > summary::before{transform:rotate(90deg)}
   .tabs button{min-height:44px}   /* a finger's 44 px, like the bar above */
   .det h2{font-size:24px}
   .wgrid{grid-template-columns:1fr}
-  #hud{bottom:30px}
+  #hud{left:calc(14px + var(--sl))}
+  #toast{bottom:calc(64px + env(safe-area-inset-bottom,0px))}   /* above the bar */
 }
+@media (max-width:360px){ .leaflet-top.leaflet-left{top:2px} #top{column-gap:6px} .stats .chip{padding:3px 4px 2px} .stats{gap:3px} .tabs button{letter-spacing:.06em} }   /* the bell stays on the chips' row */
+/* a narrow map wraps its credits over two or three lines: the scale bar and the readout stand above them */
+@media (max-width:600px) and (orientation:portrait),(min-width:901px) and (max-width:1440px) and (min-height:501px){ .leaflet-bottom.leaflet-left{bottom:calc(16px + var(--sb))} #hud{bottom:calc(66px + var(--sb))} }
+@media (min-width:901px) and (max-width:1060px) and (min-height:501px){ .leaflet-bottom.leaflet-left{bottom:calc(30px + var(--sb))} #hud{bottom:calc(80px + var(--sb))} }
+/* a phone held sideways: a one-row header, a slim bar, and the sheets beside the map instead of over all of it */
+@media (min-width:480px) and (max-width:900px) and (max-height:500px),(min-width:480px) and (max-height:500px) and (pointer:coarse){
+  #top{flex-wrap:nowrap;gap:8px;padding-top:calc(5px + env(safe-area-inset-top,0px));padding-bottom:5px}
+  .brand h1{display:none}
+  #search{order:0;flex:1 1 170px;min-width:0}
+  .stats{flex:none}
+  #mobilebar button{flex-direction:row;gap:8px;min-height:var(--tap);padding:4px}
+  #rail,#panel{top:0;height:auto;width:min(380px,52%);border-radius:0;border-top:0}
+  #rail{right:auto;padding-right:0;border-right:1px solid var(--line-strong)} #panel{left:auto;padding-left:0;border-left:1px solid var(--line-strong)}
+  #rail::before,#panel::before{display:none}
+  #rail:not(.hidden),#panel:not(.hidden){animation-name:fadein}
+  .tabs button .ico,#hud{display:none}   /* the readout would sit under the zoom buttons */
+  #welcome{position:fixed;padding:8px calc(8px + var(--sr)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + var(--sl))}   /* over the header and the bar too */
+  .wcard{width:min(720px,100%);padding:12px 16px 10px} .wcard h2{font-size:24px} .wcard .sub{margin-bottom:8px;font-size:13px} .wcard .legend{display:none}
+  .wgrid{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px} .wgrid .view{padding:7px 10px;align-content:start} .wcard .foot{margin-top:4px}
+}
+@media (max-width:700px) and (min-width:480px) and (max-height:500px){ #chipAir,#chipMil,#chipKp{display:none} .railfoot .btn{flex-basis:40%} }   /* the search needs the room; the Brief has these numbers */
+/* a short splash: Enter comes into view without scrolling (the boot lines are only a progress note) */
+@media (max-height:460px){ #splash .boot{display:none} .splash h1{font-size:38px} #splash{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))} }
+/* a short window on a laptop or a small tablet: the layer list gets the room (the colour key is also under Setup, How to read the map) */
+@media (min-width:901px) and (max-height:800px) and (min-height:501px),(min-width:901px) and (max-height:800px) and (pointer:fine){ #rail .legend,#rail .view small{display:none} }
 @media (pointer:coarse){ #rail,#panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel-solid)} }
 /* fingers: the controls in the sheets, cards and probe get a 44 px target (40 for the option pills), and no text under 12 px */
 @media (max-width:900px),(pointer:coarse){
@@ -390,10 +429,12 @@ details.setup[open] > summary::before{transform:rotate(90deg)}
      the Brief items, the splash and warning buttons */
   .layer,.group > summary,details.setup > summary{min-height:var(--tap)}
   .iconbtn,#btnAudio{min-height:var(--tap);min-width:var(--tap)}
-  #search input,#search button,select.sel,.field input{min-height:var(--tap)}
+  #search input,#search button,select.sel,.field input,#newsQ{min-height:var(--tap)}
   .item{min-height:var(--tap)}
   .splash .enter .btn,.guard-act .btn,.wcard .btn{min-height:var(--tap)}
+  .railfoot .btn.small{padding:8px 6px}   /* the four in one row */
   .backlink{padding:12px 0;margin-top:0}
+  #search input,select.sel,.field input,#newsQ{font-size:16px}   /* Safari on an iPhone zooms the page into a smaller field */
 }
 @keyframes sheetin{from{opacity:.4;transform:translateY(24px)}}
 /* reduced motion: nothing slides, spins, pulses or fades in; state changes are instant (map fly-tos too: detail.js) */

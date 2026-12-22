@@ -53,7 +53,7 @@ export { hexA } from './frame.js';   // cached: the canvas asks for the same col
 export function safeHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
 export function isHttp(u) { return /^https?:\/\//i.test(String(u || '')); }
 export function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-export const PHONE = matchMedia('(max-width:900px)'); // the CSS phone layout (bottom sheets); keep in sync with the @media rules
+export const PHONE = matchMedia('(max-width:900px), (max-height:500px) and (pointer:coarse)'); // the CSS phone layout (bottom sheets, side sheets when held sideways); keep in sync with the @media rules
 
 /* Named regions for "near …" / "over the …" phrasing: nearest reference point wins */
 export const REGIONS = [['North Atlantic', 45, -35], ['Mid-Atlantic', 25, -45], ['South Atlantic', -25, -15], ['North Pacific', 40, -160], ['Central Pacific', 10, -160], ['South Pacific', -25, -140], ['Eastern Pacific', 15, -110], ['Indian Ocean', -15, 75], ['Arabian Sea', 15, 63], ['Bay of Bengal', 13, 88], ['Southern Ocean', -62, 20], ['Arctic Ocean', 82, 0], ['Antarctica', -80, 60],

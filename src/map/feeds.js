@@ -133,7 +133,7 @@ feed(lyStorms, { interval: 1200, errorInterval: 1800, fetch: async () => {   // 
 
 /* ---------- World news by source country (GDELT DOC 2.0; the GEO API was retired) */
 export const lyNews = Layers.add({ id: 'news', group: 'Ground', name: 'World news', desc: 'GDELT · last 24 h of coverage matching your query, placed by the reporting country', color: C.news, default: false, points: 'news',
-  sub(el) { const w = document.createElement('div'); w.style.cssText = 'display:flex;gap:4px;width:100%'; w.innerHTML = `<input class="mono" id="newsQ" style="flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line-strong);border-radius:3px;padding:4px 7px;font-size:11px" placeholder="query, e.g. missile OR drone" value="${esc(Layers.opt('news_q'))}"><button type="button" class="btn small">Run</button>`;
+  sub(el) { const w = document.createElement('div'); w.style.cssText = 'display:flex;gap:4px;width:100%'; w.innerHTML = `<input class="mono" id="newsQ" placeholder="query, e.g. missile OR drone" value="${esc(Layers.opt('news_q'))}"><button type="button" class="btn small">Run</button>`;
     const go = () => { Layers.setOpt('news_q', $('#newsQ', w).value.trim() || 'military'); if (lyNews.on) rerunFeed(lyNews.feed); }; $('button', w).addEventListener('click', go); $('input', w).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); el.appendChild(w); } });
 Points.define('news', 'news');
 export function countryIso(name) {
@@ -266,7 +266,8 @@ feed(lyAurora, { interval: 900, fetch: async () => {   // the grid and its colou
   img.data.set(paintMercator(o.grid, W, H)); ctx.putImageData(img, 0, 0);
   // toBlob encodes off the main thread (toDataURL froze the page for the PNG encode of a 1440 × 720 image)
   const url = await new Promise((ok, no) => cv.toBlob(b => b ? ok(URL.createObjectURL(b)) : no(new Error('could not paint the aurora')), 'image/png'));
-  if (auroraOverlay) { map.removeLayer(auroraOverlay); const old = auroraOverlay._url; if (/^blob:/.test(old || '')) setTimeout(() => URL.revokeObjectURL(old), 5000); } auroraOverlay = L.imageOverlay(url, [[-MERCATOR_MAX_LAT, -180], [MERCATOR_MAX_LAT, 180]], { opacity: .8, interactive: false, className: 'aurora-ov' }); if (lyAurora.on) auroraOverlay.addTo(map);
+  if (auroraOverlay) { map.removeLayer(auroraOverlay); const old = auroraOverlay.url; if (/^blob:/.test(old || '')) setTimeout(() => URL.revokeObjectURL(old), 5000); } auroraOverlay = L.layerGroup([-360, 0, 360].map(o => L.imageOverlay(url, [[-MERCATOR_MAX_LAT, o - 180], [MERCATOR_MAX_LAT, o + 180]], { opacity: .8, interactive: false, className: 'aurora-ov' }))); auroraOverlay.url = url;   // every copy of the world in view
+  if (lyAurora.on) auroraOverlay.addTo(map);
   lyAurora.feed.count = o.cells20; lyAurora.desc = `Forecast for ${o.at} · ${o.cells20} cells ≥ 20 %`;
 } });
 export const Space = { kp: null, kpTime: null, kpKind: null, kpAt: 0 };
@@ -313,7 +314,12 @@ feed(lyRadar, { interval: 600, fetch: () => rainviewer('radar') }); feed(lyIr, {
 /* ---------- Day/night terminator */
 export const lyTerm = Layers.add({ id: 'terminator', group: 'Weather & space weather', name: 'Day / night', desc: 'Solar terminator, computed locally', color: '#2b3c49', default: true });
 export let termPoly = null, termTimer = null;
-export function drawTerminator() { const ring = nightRing(Date.now()); if (termPoly) termPoly.setLatLngs([ring]); else termPoly = L.polygon([ring], { color: '#000', weight: 0, fillColor: '#000', fillOpacity: .32, interactive: false, renderer: vecRenderer }); if (lyTerm.on && !map.hasLayer(termPoly)) termPoly.addTo(map); }
+/** The night side over every copy of the world a map can show, as one ring (separate copies would show seams at 180°). */
+export function nightCopies(ring) {
+  const curve = ring.slice(0, -2), pole = ring[ring.length - 1][0];
+  return [...[-720, -360, 0, 360, 720].flatMap((o, i) => curve.slice(i ? 1 : 0).map(([lat, lon]) => [lat, lon + o])), [pole, 900], [pole, -900]];
+}
+export function drawTerminator() { const ring = nightCopies(nightRing(Date.now())); if (termPoly) termPoly.setLatLngs([ring]); else termPoly = L.polygon([ring], { color: '#000', weight: 0, fillColor: '#000', fillOpacity: .32, interactive: false, renderer: vecRenderer }); if (lyTerm.on && !map.hasLayer(termPoly)) termPoly.addTo(map); }
 lyTerm.enable = () => { drawTerminator(); termTimer = setInterval(drawTerminator, 60000); }; lyTerm.disable = () => { clearInterval(termTimer); if (termPoly) map.removeLayer(termPoly); };
 
 /* ---------- Submarine cables + landing points (TeleGeography data); cables are non-interactive lines with a manual click test */
@@ -517,7 +523,7 @@ Detail.renderers.fire = f => `<div class="det">${Detail.head('#ff6a2a', 'Thermal
 ${Detail.kv([['Radiative power', f.frp ? `${f.frp} MW` : null], ['Brightness (I4)', f.bright_ti4 ? `${f.bright_ti4} K` : null], ['Position', fmt.ll(+f.latitude, +f.longitude)]])}<hr class="sep">${Detail.links([{ text: 'FIRMS fire map', url: `https://firms.modaps.eosdis.nasa.gov/map/#d:24hrs;@${f.longitude},${f.latitude},9z` }])}</div>`;
 feed(lyFires, { interval: 900, viewDependent: true, minZoom: 5, fetch: async () => {
   const key = late.Keys.get('firms'); if (!key) throw new Error('no FIRMS MAP_KEY (Setup tab)'); const b = map.getBounds(); const w = Math.max(-180, b.getWest()), e = Math.min(180, b.getEast());
-  const txt = await Net.text(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/VIIRS_SNPP_NRT/${w.toFixed(2)},${b.getSouth().toFixed(2)},${e.toFixed(2)},${b.getNorth().toFixed(2)}/1`, { timeout: 60000 });
+  const txt = await Net.text(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/VIIRS_NOAA20_NRT/${w.toFixed(2)},${b.getSouth().toFixed(2)},${e.toFixed(2)},${b.getNorth().toFixed(2)}/1`, { timeout: 60000 });
   if (/invalid|error/i.test(txt.slice(0, 200)) && !txt.includes('latitude')) throw new Error(txt.slice(0, 80)); const lines = txt.trim().split('\n'); const head = lines.shift().split(','); const items = [];
   for (const line of lines) { const cols = line.split(','); const f = {}; head.forEach((h, i) => f[h] = cols[i]); const lat = +f.latitude, lon = +f.longitude; if (!isFinite(lat)) continue;
     const hhmm = String(f.acq_time || '').padStart(4, '0'); stamp(f, 'fires', [rep('firms', { dataAt: `${f.acq_date}T${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}:00Z`, cached: Relay.viaCopy('https://firms.modaps.eosdis.nasa.gov/') })]);

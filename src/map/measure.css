@@ -1,10 +1,11 @@
 /* Draw and measure on the 2D map (src/map/measure.js): the card, the labels on the map, the ruler button. */
 #map.ms-armed, #map.ms-armed .leaflet-interactive { cursor: crosshair !important; }
 .ms-ctl a { display: flex !important; align-items: center; justify-content: center; }
-.ms-card { position: absolute; z-index: 800; top: 14px; right: 14px; width: 300px; max-height: calc(100% - 28px); overflow: auto; background: var(--panel, rgba(8, 12, 18, .92));
+.ms-card { position: absolute; z-index: 1001; top: 14px; right: 14px; width: 300px; max-width: calc(100% - 28px); box-sizing: border-box; max-height: calc(100% - 28px); overflow: auto; background: var(--panel, rgba(8, 12, 18, .92));
   border: 1px solid var(--line-strong, #2a3a48); border-radius: 6px; padding: 10px 12px; font: 12.5px/1.4 var(--font-body, system-ui, sans-serif); color: var(--ink, #e6eef5);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(6px); }
-.ms-card[hidden] { display: none; }
+.ms-card[hidden] { display: none; }   /* above Leaflet's controls (1000): on a narrow map the zoom column would cover the tools */
+body.wx-on .ms-card { max-height: max(200px, calc(100% - 200px)); }   /* clear of the forecast bar at the bottom */
 .ms-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .ms-top b { letter-spacing: .04em; text-transform: uppercase; font-size: 11px; color: #ffd45c; }
 .ms-x { background: none; border: 0; color: var(--ink-dim, #9fb0bf); cursor: pointer; font-size: 13px; padding: 2px 4px; }
@@ -34,7 +35,28 @@
 .ms-tag.ms-leg { font-weight: 500; font-size: 10.5px; opacity: .9; }
 .ms-head svg { transform-origin: 11px 2px; display: block; }
 .ms-pin, .ms-head { background: none; border: 0; }
-@media (max-width: 900px) {
-  .ms-card { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 46%; padding: 8px 10px; }
+/* phones (the same query as open-overwatch.html): above the credits, over Leaflet's controls (later in the page), under the sheets (1001) */
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  .ms-card { z-index: 1000; top: auto; bottom: 40px; left: 8px; right: 8px; width: auto; max-width: none; max-height: min(46%, calc(100% - 48px)); padding: 8px 10px; }
+  body.wx-on .ms-card { top: 8px; bottom: auto; left: 98px; max-height: 46%; }   /* the forecast bar has the bottom: the card goes to the top, right of the zoom buttons */
+  body.wx-on:has(.ms-card:not([hidden])) .wxbar :is(.wx-legend, .wx-src) { display: none; }   /* room for both */
   .ms-card.armed .ms-hint, .ms-card.armed .ms-list, .ms-card.armed .ms-country, .ms-card.armed .ms-acts:last-child { display: none; }   /* placing points: tools, readout, Undo / Finish */
+}
+@media (max-width: 900px) and (max-height: 640px) and (orientation: portrait) {
+  .ms-card.armed { max-height: 64%; bottom: 30px; } .ms-card.armed .ms-top { margin-bottom: 0; }   /* a small phone: Undo and Finish in view without scrolling */
+  .ms-tools button { flex: 1 1 auto; }   /* by their words: 'Distance' does not fit a quarter of the narrow card */
+  body.wx-on .ms-card.armed { max-height: calc(100% - 16px); bottom: auto; }   /* with a forecast on too: its bar waits until the points are placed */
+  body.wx-on:has(.ms-card.armed:not([hidden])) .wxbar { display: none; }
+}
+/* a phone held sideways: the card on the right, the full height of the map; the forecast bar waits until it is closed */
+@media (min-width: 480px) and (max-width: 900px) and (max-height: 500px), (min-width: 480px) and (max-height: 500px) and (pointer: coarse) {
+  .ms-card, body.wx-on .ms-card { top: 6px; bottom: auto; left: auto; right: calc(6px + var(--sr, 0px)); width: min(340px, calc(100% - 110px)); max-height: calc(100% - 12px); padding: 6px 10px; }
+  .ms-top { margin-bottom: 2px; } .ms-tools, .ms-acts { margin: 4px 0; } .ms-read { margin: 4px 0; padding: 4px 8px; }
+  body.wx-on:has(.ms-card:not([hidden])) .wxbar { display: none; }
+}
+/* fingers: 40 px buttons, and 16 px in the field so Safari does not zoom the page into it */
+@media (max-width: 900px), (pointer: coarse) {
+  .ms-tools button, .ms-acts button, .ms-country button, .ms-list button { min-height: 40px; }
+  .ms-x { min-width: 44px; min-height: 40px; margin: -4px -6px -4px 0; }
+  .ms-country input { font-size: 16px; }
 }

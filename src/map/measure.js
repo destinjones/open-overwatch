@@ -170,8 +170,10 @@ export const Measure = {
   fly(sh) {
     const pts = sh.kind === 'outline' ? sh.poly.flat(2) : sh.coords, ref = map.getCenter().lng;
     if (pts.length === 1) map.flyTo([pts[0][1], near(pts[0][0], ref)], Math.max(map.getZoom(), 12), { duration: .8 });
-    else map.flyToBounds(L.latLngBounds(pts.map(([lon, lat]) => [lat, near(lon, ref)])), { padding: [60, 60], duration: .8, maxZoom: 15 });
+    else map.flyToBounds(L.latLngBounds(pts.map(([lon, lat]) => [lat, near(lon, ref)])), { paddingTopLeft: [60, 60], paddingBottomRight: [this.cover(), 60], duration: .8, maxZoom: 15 });
   },
+  /** Right padding for a fit: clear of the open card (which is at the top right on wide layouts), at most half the map. */
+  cover() { return this.card && !this.card.hidden && !PHONE.matches ? Math.min(this.card.offsetWidth + 30, map.getSize().x * .5) : 60; },
   /** The drawing for a share link (core/measure.js encodeDrawing's input). */
   exportShapes() {
     return this.shapes.filter(s => s.kind === 'outline' || s.coords.length >= (s.kind === 'area' ? 3 : s.kind === 'pin' ? 1 : 2))
@@ -261,6 +263,8 @@ document.addEventListener('keydown', e => {
   const t = e.target; if (t && t.matches && t.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
   if ($('#app').inert || !$('#welcome').hidden || document.querySelector('.guard-back, #ooHints:not(.out)')) return;   // under a modal (splash, welcome, a warning, the hints): no shortcuts
   if (e.key === 'r' || e.key === 'R') { Measure.toggle(); return; }
+  if (e.key === 'Escape' && !$('#audioPop').hidden) return;   // main.js closes the soundtrack popover first
+  if (e.key === 'Escape' && !Measure.tool && Measure.card && !Measure.card.hidden) { e.preventDefault(); Measure.close(); return; }
   if (!Measure.tool) return;
   if (e.key === 'Enter') { e.preventDefault(); Measure.finish(); }
   else if (e.key === 'Backspace') { e.preventDefault(); Measure.undo(); }

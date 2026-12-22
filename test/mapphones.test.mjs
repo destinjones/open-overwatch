@@ -53,7 +53,9 @@ test('phone sheets: centring and following aim above the open sheet; a resize ke
   assert.match(presets, /map\.panTo\(sheetAware\(\[iss\.lat, iss\.lon\]\)/, 'Follow ISS');
   assert.match(detail, /openSheet\('panel'\); this\.reveal\(obj\);/, 'a tapped selection under the sheet is panned into view');
   assert.doesNotMatch(detail, /addEventListener\('resize', debounce\(applyLayoutMode/, 'not on every resize (rotation, keyboard)');
-  assert.match(detail, /PHONE\.addEventListener\('change', applyLayoutMode\)/);
+  assert.match(detail, /PHONE\.addEventListener\('change', relayout\)/);
+  assert.match(detail, /panel\.contains\(typing\) \? 'panel' : rail\.contains\(typing\) \? 'rail' : 'none'/, 'a keyboard that switches a tablet to the phone layout keeps the sheet being typed in');
+  assert.match(detail, /rail\.classList\.toggle\('hidden', wideRail\)/, 'and a rail hidden with L stays hidden');
 });
 
 test('live cards: no rebuild mid-press or while the Intel sheet is down; one render when it comes up', () => {
@@ -95,4 +97,41 @@ test('the map page says what to do when opened as a file, and the heading line s
   assert.match(setup, /\{ id: 'aisstream', download: true, [^\n]*through the local helper/);
   assert.match(setup, /placeholder="\$\{dl \? 'download version only' : 'paste key'\}"\$\{dl \? ' disabled' : ''\}/);
   assert.match(setup, /Worldwide ships via aisstream need the free download\./);
+});
+
+test('layouts: one phone query everywhere, a Layers sheet that scrolls, bars and cards that keep their buttons reachable', () => {
+  const util = read('src/map/util.js'), wx = read('src/map/weather.css'), ms = read('src/map/measure.css');
+  const squash = s => s.replace(/\s+/g, ''), Q = squash('(max-width:900px),(max-height:500px) and (pointer:coarse)');
+  assert.ok(squash(util).includes(`PHONE=matchMedia('${Q}')`), 'PHONE in util.js');
+  for (const [name, css] of [['open-overwatch.html', page], ['weather.css', wx], ['measure.css', ms]]) assert.ok(squash(css).includes(`@media${Q}{`), name);
+  // the sheet: #rail scrolls and nothing in it shrinks to nothing (the layer list was 0 px high on every phone)
+  assert.match(page, /#rail\{overflow-y:auto;[^}]*\} #rail > \*\{flex-shrink:0\}/);
+  assert.match(page, /#rail #layers\{flex:none;min-height:0;overflow:visible;order:2\}/);
+  assert.match(page, /#rail #layers\{flex:1 0 0px;min-height:180px\}/, 'and a usable list on short desktop windows');
+  // the splash scrolls from its top, and its picture adds no height
+  assert.match(page, /#splash\{[^}]*overflow:hidden auto/); assert.match(page, /\.splash\{position:relative;margin:auto\}/); assert.match(page, /\.splash-globe\{[^}]*position:fixed/);
+  assert.match(page, /#search input,select\.sel,\.field input,#newsQ\{font-size:16px\}/, 'no Safari zoom on focus');
+  assert.match(wx, /container-type: inline-size/); assert.match(wx, /@container \(max-width: \d+px\) \{\s*\.wx-row \{ flex-wrap: wrap/);
+  assert.match(ms, /\.ms-card \{ position: absolute; z-index: 1001;/); assert.match(ms, /body\.wx-on \.ms-card \{ top: 8px; bottom: auto; left: 98px/); assert.match(ms, /body\.wx-on \.ms-card\.armed \{ max-height/, 'Undo and Finish in view with a forecast on');
+  for (const f of readdirSync(new URL('../src/map/', import.meta.url)).filter(x => x.endsWith('.js'))) assert.doesNotMatch(read('src/map/' + f), /<(input|select|textarea)[^>]*style="[^"]*font-size/, f + ': an inline size beats the 16 px for touch');
+  assert.match(read('src/map/audio.js'), /setProperty\('--pop-max'/); assert.match(page, /#audioPop\{[^}]*max-height:var\(--pop-max/);
+  assert.match(setup, /const grown = \(\) => \{ if \(pop\.isOpen\(\)/); assert.equal(setup.split('.then(grown)').length - 1, 2, 'after the weather and after the place');
+  assert.match(detail, /if \(NO_HOVER\.matches\) return;/);
+});
+
+test('base maps: no retired Suomi NPP layer names', () => {
+  for (const f of readdirSync(new URL('../src/map/', import.meta.url)).filter(x => x.endsWith('.js'))) assert.doesNotMatch(read('src/map/' + f), /VIIRS_SNPP/, f);
+});
+
+test('the night shade covers every copy of the world as one ring; the lowest zoom fills the map\'s height', async () => {
+  const { nightRing } = await import('../src/core/sky.js');
+  const fn = (src, name, re) => new Function(`${src.match(re)[0].replace('export ', '')}; return ${name};`)();
+  const nightCopies = fn(read('src/map/feeds.js'), 'nightCopies', /export function nightCopies[^]*?\n\}/);
+  const one = nightRing(Date.UTC(2026, 11, 22)), ring = nightCopies(one), curve = ring.slice(0, -2);
+  assert.deepEqual([curve[0][1], curve.at(-1)[1]], [-900, 900]);
+  for (let i = 1; i < curve.length; i++) assert.ok(curve[i][1] > curve[i - 1][1], 'west to east, no seam');
+  assert.deepEqual(ring.slice(-2).map(p => p[1]), [900, -900]); assert.equal(ring.at(-1)[0], one.at(-1)[0], 'closed over the same pole');
+  const minZoomFor = fn(read('src/map/mapview.js'), 'minZoomFor', /export const minZoomFor[^\n]*/);
+  assert.deepEqual([0, 290, 712, 1024, 1384, 2104].map(minZoomFor), [2, 2, 2, 2, 2.5, 3.5]);
+  for (const h of [1100, 1384, 2104, 4000]) assert.ok(256 * 2 ** minZoomFor(h) >= h);
 });

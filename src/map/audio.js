@@ -175,7 +175,12 @@ export const Music = {
       } catch (e) { if (box.isConnected) box.innerHTML = `<div class="acredit">Station directory unavailable: ${esc(e.message)}</div>`; }
     }
   },
-  togglePop() { const pop = $('#audioPop'); pop.hidden = !pop.hidden; if (!pop.hidden) this.renderPop(); },
+  togglePop() { const pop = $('#audioPop'); pop.hidden = !pop.hidden; if (!pop.hidden) { this.fitPop(); this.renderPop(); } },
+  /** The popover ends above the phone's bottom bar (or the window's edge) and scrolls inside: the header's height varies, so it is measured. */
+  fitPop() {
+    const pop = $('#audioPop'); if (!pop || pop.hidden) return; const bar = $('#mobilebar').getBoundingClientRect();
+    pop.style.setProperty('--pop-max', Math.max(120, Math.round((bar.height ? bar.top : innerHeight) - $('#top').getBoundingClientRect().bottom - 14)) + 'px');
+  },
   vis() {
     // one loop at a time: a stop+start in the same task never lets the old loop see !playing, so it just keeps running
     const cv = $('#vis'); if (!cv || this.visOn) return; this.visOn = true; const ctx2 = cv.getContext('2d'); const W = cv.width, H = cv.height; const bars = 18; const data = new Uint8Array(this.analyser.frequencyBinCount); let phase = 0;
@@ -190,3 +195,4 @@ export const Music = {
   },
 };
 setInterval(() => { if (Music.playing && Music.mode === 'synth') Music.react(); }, 3000);
+addEventListener('resize', () => Music.fitPop());
