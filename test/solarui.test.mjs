@@ -30,7 +30,7 @@ function fakeDom({ width = 1280 } = {}) {
     blur() {}, focus() { document.activeElement = this; },
   });
   const document = {
-    querySelector: el, querySelectorAll: () => [], activeElement: null, body: { classList: { contains: () => false }, appendChild() {} },
+    querySelector: el, querySelectorAll: () => [], activeElement: null, body: { classList: { contains: () => false, toggle() {} }, appendChild() {} },
     documentElement: { classList: { contains: () => false, toggle() {} } }, addEventListener() {},
   };
   Object.assign(globalThis, { document, innerWidth: width, addEventListener() {}, location: { href: 'http://localhost/solar.html', search: '' } });

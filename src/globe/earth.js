@@ -73,7 +73,7 @@ Object.assign(nightLayer, { gamma: 0.4, brightness: 3.4, contrast: 1.0 });
 // Black Marble's near-black pixels turn transparent, so only the city lights are drawn over the shaded day imagery; the
 // base map (when it shows through) keeps NIGHT_SHADE of itself on the night side.
 export const NIGHT_SHADE = 0.35;
-nightLayer.colorToAlpha = C.Color.BLACK; nightLayer.colorToAlphaThreshold = 0.3;
+nightLayer.colorToAlpha = C.Color.BLACK; nightLayer.colorToAlphaThreshold = 0.45;   // lower: black rims round the lights
 
 export const currentBase = () => baseId;
 export function setBase(id) {

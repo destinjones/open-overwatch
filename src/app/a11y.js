@@ -156,7 +156,7 @@ function tabs(list, { tab, panelOf, isOn }) {
 // ---- skip link ----
 function skipLink(target, words) {
   const el = typeof target === 'string' ? $(target) : target;
-  if (!el) return;
+  if (!el || document.querySelector('a.skip')) return;   // the page has its own
   const a = document.createElement('a');
   a.className = 'oo-skip'; a.href = '#'; a.textContent = words;
   a.addEventListener('click', e => {

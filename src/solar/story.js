@@ -107,7 +107,7 @@ export function createStory({ scene, clock, nav, caption, onTourChange }) {
     if (r.beyond) { caption(title, text, '', 9000, true); return; }
     clock.setJd(r.jd); clock.setRate(0);
     nav.focusOn(byKey.sun, 70, FLIGHT.rung, false);
-    caption(title, text, 'Press ▶ to start the clock again, or NOW to come back to today.', 14000, true);
+    caption(title, text + ' Press ▶ to start the clock again, or NOW to come back to today.', '', 14000, true);   // in the text: phones hide the small line
   }
 
   return { tour, startTour, stopTour, pulse, startPulse, stopPulse, updatePulse, findAlignment };

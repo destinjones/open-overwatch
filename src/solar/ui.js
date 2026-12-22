@@ -25,7 +25,7 @@ export function createUI({ camera, controls, clock, nav, story, small, deep, qua
   function caption(t, p, s, ms = 9000, lock = false) {
     if (lock) capLock = performance.now() + ms; else if (performance.now() < capLock) return;
     $('#capT').textContent = t; $('#capP').textContent = p; $('#capS').textContent = s || '';
-    $('#cap').classList.remove('hide'); clearTimeout(capTimer); capTimer = setTimeout(() => $('#cap').classList.add('hide'), PHONE ? Math.min(ms, 6000) : ms);
+    $('#cap').classList.remove('hide'); clearTimeout(capTimer); capTimer = setTimeout(() => $('#cap').classList.add('hide'), PHONE && !lock ? Math.min(ms, 6000) : ms);
   }
 
   // ---- time

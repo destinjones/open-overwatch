@@ -38,6 +38,12 @@ function slider(on) {
   }
   bar.style.display = 'block'; place();
 }
+/** Is the view still over the pictures? Away from them (or far out) the slider and its dates would label ordinary imagery. */
+function overPictures() {
+  const b = Imagery.box; if (!b || camHeight() > MAX_H * 1.2) return false;
+  const c = centre(), dLon = Math.abs(((c.lon - (b[0] + b[2]) / 2 + 540) % 360) - 180);
+  return Math.abs(c.lat - (b[1] + b[3]) / 2) < (b[3] - b[1]) * 0.75 && dLon < (b[2] - b[0]) * 0.75;
+}
 function place() {
   if (!bar) return;
   const r = scene.canvas.getBoundingClientRect(), x = r.left + Imagery.split * r.width;
@@ -125,6 +131,8 @@ export const Imagery = {
   /** Remove the pictures and the slider. */
   end() { this.clear(); this.shown = []; slider(false); const c = $('#card'); if (c.classList.contains('show') && c.querySelector('.ib-list')) c.classList.remove('show'); },
   /** Visibility follows the globe's own layers (look-up mode and Google's 3D city hide them). */
-  apply() { for (const l of this.layers) l.show = !Earth.hidden && !Earth.covered; if (bar && this.layers.length > 1) bar.style.display = state.lookup ? 'none' : 'block'; },
+  apply() { for (const l of this.layers) l.show = !Earth.hidden && !Earth.covered; if (bar && this.layers.length > 1) bar.style.display = state.lookup || !overPictures() ? 'none' : 'block'; },
 };
+for (const ev of [camera.changed, camera.moveEnd]) ev.addEventListener(() => { if (Imagery.layers.length > 1) Imagery.apply(); });
+hooks.endCompare = () => { if (Imagery.layers.length) Imagery.end(); };
 addEventListener('resize', () => { if (bar && bar.style.display !== 'none') place(); });

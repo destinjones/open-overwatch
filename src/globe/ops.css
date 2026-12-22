@@ -81,6 +81,7 @@ body.cam-look #top,body.cam-look #dock,body.cam-look #band,body.cam-look #navpad
 #imgSplit .is-grip{position:absolute;top:50%;left:-22px;width:44px;height:44px;margin-top:-22px;border-radius:50%;border:2px solid #fff;background:rgba(8,14,22,.82);color:#fff;font:700 18px/1 var(--mono);cursor:ew-resize;pointer-events:auto;touch-action:none}
 #imgSplit .is-x{position:absolute;top:calc(50% + 30px);left:-14px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(8,14,22,.82);color:#fff;font:600 16px/1 var(--mono);cursor:pointer;pointer-events:auto}
 #imgSplit .is-l,#imgSplit .is-r{position:absolute;top:calc(118px + env(safe-area-inset-top,0px));padding:4px 8px;border-radius:6px;background:rgba(8,14,22,.78);color:#fff;font:600 12px/1.2 var(--mono);white-space:nowrap}
+body.m.tt-open.card-open #imgSplit :is(.is-l,.is-r){display:none}   /* they would cover the card, which has both dates */
 #imgSplit .is-l{right:12px;border-left:3px solid #ffb44d}
 #imgSplit .is-r{left:12px;border-left:3px solid #9fe3ff}
 #card .ib-list{max-height:min(44vh,420px);overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}

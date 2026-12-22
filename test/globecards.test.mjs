@@ -125,7 +125,7 @@ test('launch replay: stops on a hidden card, on Esc and on another card; a secon
   assert.match(as, /if \(!el\('asT'\) \|\| !\$\('#card'\)\.classList\.contains\('show'\)\) \{ this\.stop\(\); return; \}/);
   assert.match(as, /hooks\.onCardClosed\?\.\('data-as', \(\) => this\.stop\(\)\)/);
   assert.match(as, /if \(was\) ctrl\.enableInputs = true;/);
-  assert.match(src('ui'), /if \(e\.key === 'Escape'\) \{ if \(Follow\.obj\) Follow\.stop\(\); else closeCard\(\); \}/, 'Esc closes the card, which stops the owners');
+  assert.match(src('ui'), /if \(e\.key === 'Escape'\) \{ if \(Follow\.obj\) Follow\.stop\(\); else \{ [^}]*closeCard\(\); \} \}/, 'Esc closes the card, which stops the owners');
 });
 
 test('re-entry corridor: unselected when its card goes', () => {

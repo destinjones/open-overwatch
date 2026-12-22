@@ -38,6 +38,7 @@ Every screen and engine checked: about 100 bugs fixed.
 - Phones: a place picked in Search or flown to stays clear of its card; past dates show their year, in amber; the tour is not
   covered by the weather panel; "Share this view" in the Solar System says that it copied the link; the 2D map finds the ISS
   with the satellites off, and its Probe popup closes the sheet it would sit under.
+- A before and after comparison leaves the screen with its place, and Escape ends it; no black rims round the city lights.
 - The landing page no longer starts its 3D models in a browser without WebGL.
 
 ### Changed

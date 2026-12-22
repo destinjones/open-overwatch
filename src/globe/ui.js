@@ -71,6 +71,7 @@ export const PRESETS = {
 };
 $('#band').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
+  if (/^(geo|moon)$/.test(b.dataset.go)) hooks.closeTime?.();   // seen mid-screen, where the time travel panel is (the chosen time stays)
   document.querySelectorAll('.go').forEach(x => x.classList.toggle('on', x === b));
   if (compact() && /^(ground|air|earth|geo|moon)$/.test(b.dataset.go)) closeCard();   // a phone's card would lie over the place
   PRESETS[b.dataset.go]();
@@ -261,7 +262,7 @@ export function flyToObject(o) {
   else if (o.kind === 'company') flyDeg(o.lon, o.lat - 0.6, 4.0e5, -50);
   else flyDeg(o.lon, o.lat - 1.2, 3.5e5, -60);
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (Follow.obj) Follow.stop(); else closeCard(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (Follow.obj) Follow.stop(); else { if (!$('#card').classList.contains('show')) hooks.endCompare?.(); closeCard(); } } });
 
 /* Model lighting. Cesium lights glTF models from the real sun, which leaves aircraft over a night-time map almost black.
    Below 20 km the globe itself is unlit, so swapping the scene light there is safe: a soft light from overhead and

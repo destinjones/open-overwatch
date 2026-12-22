@@ -24,6 +24,7 @@ export const Presets = {
     this.current = id; Store.set('preset', id); $$('.view').forEach(b => b.classList.toggle('on', b.dataset.preset === id));
     // clear the old selection and follow BEFORE flying: the ISS follow below selects the ISS, draws its track and toasts its own hint
     Detail.clear(); Fun.issFollow = false; Fun.issPending = 0; toast(`View: ${p.name}`);
+    Locate.picking = false;   // another view: the next tap no longer says where the visitor is (Locate.go arms it again)
     if (fly) { if (p.view) map.flyTo([p.view[0], p.view[1]], p.view[2], { duration: 1 }); else if (p.go === 'locate') Locate.go(); else if (p.go === 'iss') Fun.followIss(); }
     late.Brief.render();
   },

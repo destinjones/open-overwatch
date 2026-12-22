@@ -134,7 +134,7 @@ export function createLists({ craft, comets, small, clock, find, eclipses, retry
     const tr = /** @type {HTMLElement} */ (t.closest('tr[data-key],tr[data-row]')); if (tr) pickRow(tr);
   });
   function show(which) {
-    open = open === which ? null : which; $('#list').style.display = open ? 'block' : 'none'; clearInterval(timer);
+    open = open === which ? null : which; $('#list').style.display = open ? 'block' : 'none'; document.body.classList.toggle('list-open', !!open); clearInterval(timer);
     if (open && phoneLayout()) { $('#dock').classList.remove('open'); $('#card').style.display = 'none'; }   // phones: the layer panel would cover it, and the card has its place
     if (open) { render(); timer = setInterval(tick, 2000); }
   }
@@ -142,5 +142,7 @@ export function createLists({ craft, comets, small, clock, find, eclipses, retry
   $('#bComets').onclick = () => show('comets');
   $('#bEclipses').onclick = () => show('events');
   $('#listX').onclick = () => show(open);
+  // Escape closes the card first, then the list (capture: before the card's own handler closes it)
+  addEventListener('keydown', e => { if (e.key === 'Escape' && open && $('#card').style.display !== 'block' && !/input|textarea/i.test(e.target.tagName)) show(open); }, true);
   return { show };
 }

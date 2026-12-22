@@ -127,7 +127,7 @@ export const Measure = {
   close() { this.disarm(); if (this.card) this.card.hidden = true; },
   toggle() { if (this.card && !this.card.hidden) this.close(); else this.open(); },
   arm(tool) {
-    if (!TOOLS[tool]) return; this.finish(true); this.tool = tool; this.cur = null; map.doubleClickZoom.disable(); $('#map').classList.add('ms-armed'); this.paint();
+    if (!TOOLS[tool]) return; if (late.Locate) late.Locate.picking = false; this.finish(true); this.tool = tool; this.cur = null; map.doubleClickZoom.disable(); $('#map').classList.add('ms-armed'); this.paint();
   },
   disarm() { this.finish(true); this.tool = null; map.doubleClickZoom.enable(); $('#map').classList.remove('ms-armed'); band.setLatLngs([]); this.paint(); },
   points() { return this.shapes.reduce((n, s) => n + (s.kind === 'outline' ? 0 : s.coords.length), 0); },

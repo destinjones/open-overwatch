@@ -143,6 +143,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 /* Under the hood is wider than the card: while it is open the chip and the caption stand in the middle of what it leaves free */
 @media (min-width:1001px), (min-width:901px) and (min-height:481px){ .nerd-open #follow,.nerd-open #cap{left:calc(50% - 58px)} }
 @media (min-width:901px) and (max-width:1499px){ #cap{max-width:min(760px,calc(100% - 660px))} }   /* between the layer panel and the card, never under either */
+@media (min-width:1240px) and (max-width:1499px){ .list-open #cap{left:calc(50% + 179px);max-width:calc(100% - 1002px)} }   /* an open list stands there too: right of it, */
+@media (min-width:1001px) and (max-width:1239px), (min-width:901px) and (max-width:1000px) and (min-height:481px){ .list-open #cap{visibility:hidden} }   /* or no room at all */
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important} }
 #err{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:30;padding:16px 20px;display:none;max-width:520px;color:#ffd0d0}
 /* desktop: two lines above the ladder bar (the whole text, ~10 lines, sat under the bar's right end at 1366 and 1920 px

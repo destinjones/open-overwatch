@@ -119,6 +119,7 @@ export const TimeTravel = {
   },
   render,
 };
+hooks.closeTime = () => { if (TimeTravel.open && el.getBoundingClientRect().top < innerHeight * 0.62) TimeTravel.close(); };
 hooks.historyChanged = () => render();
 hooks.historyOpen = () => TimeTravel.open;
 Time.onChange(render);
