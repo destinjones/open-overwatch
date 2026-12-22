@@ -2,10 +2,12 @@
 // Tonight's sky (src/core/sky.js), calendar alerts (src/core/ics.js) and flight queries (src/core/flight.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { gmst, bodyRaDec, altAz, sunAlt, subsolar, moonPhase, darkWindow, planetsTonight, auroraAt, describePass, starlinkTrains } from '../src/core/sky.js';
 import { makeIcs } from '../src/core/ics.js';
 import { parseFlightQuery, matchesFlight, normCallsign } from '../src/core/flight.js';
 import { jdFromMs } from '../src/core/time.js';
+import { parseTle } from '../src/core/tle.js';
 
 const ms = iso => Date.parse(iso);
 
@@ -52,10 +54,23 @@ test('sky: aurora chance from an OVATION grid', () => {
 test('sky: a pass as a sentence, and Starlink trains', () => {
   const s = describePass('ISS', { rise: ms('2026-10-05T19:42:00Z'), set: ms('2026-10-05T19:48:00Z'), maxEl: 64, azRise: 300, azSet: 130, visible: true });
   assert.equal(s, 'ISS at 19:42 UTC: look WNW, it climbs nearly overhead (64°) and sets in the SE · 6 min · bright, easy to see');
-  const tle = (name, launch, n) => ({ name, l1: `1 99999U ${launch}A   26278.5 .00000000  00000-0  00000-0 0  9990`, l2: `2 99999  53.0000 100.0000 0001000  90.0000 270.0000 ${n.toFixed(8)}    10` });
+  const tle = (name, launch, n) => ({ name, l1: `1 99999U ${launch}A   26278.50000000 .00000000  00000-0  00000-0 0  9990`, l2: `2 99999  53.0000 100.0000 0001000  90.0000 270.0000 ${n.toFixed(8)}    10` });
   const list = [...Array(6)].map(() => tle('STARLINK-1', '26101', 15.9)).concat([...Array(6)].map(() => tle('STARLINK-2', '25050', 15.06)), [...Array(3)].map(() => tle('STARLINK-3', '26110', 15.8)));
   const t = starlinkTrains(list);
   assert.equal(t.length, 1); assert.equal(t[0].launch, '2026-101'); assert.equal(t[0].count, 6);
+});
+
+test('sky: working Starlinks spread round their orbit are no "train", however low they fly', () => {
+  // the 24 of launch 2026-159 on 2026-12-22 (15.33-15.34 revs/day, about 15 degrees apart), from this site's own copy of CelesTrak
+  const real = parseTle(readFileSync(new URL('fixtures/tle_2026-12-22.tle', import.meta.url), 'utf8')).filter(t => t.l1.slice(9, 14) === '26159');
+  assert.equal(real.length, 24); assert.ok(real.every(t => +t.l2.slice(52, 63) > 15.3));
+  assert.deepEqual(starlinkTrains(real), []);
+  // a bunch that runs through 0 degrees, with epochs hours apart, two stragglers left out of the count
+  const mm = 15.7, sat = (u, h, i) => ({ id: String(i), name: 'STARLINK-' + i, l1: `1 99999U 26170A   26356.${String(Math.round(h / 24 * 1e8)).padStart(8, '0')} .00000000  00000-0  00000-0 0  9990`,
+    l2: `2 99999  53.0000 100.0000 0001000  90.0000 ${((((u - 90 + h / 24 * mm * 360) % 360) + 360) % 360).toFixed(4).padStart(8)} ${mm.toFixed(8)}    10` });
+  const bunch = [350, 354, 358, 2, 6, 10, 14, 120, 200].map((u, i) => sat(u, i * 2, i)), [t] = starlinkTrains(bunch);
+  assert.equal(t.launch, '2026-170'); assert.equal(t.count, 7); assert.equal(t.sat.name, 'STARLINK-3', 'the middle of the bunch');
+  assert.deepEqual(starlinkTrains(bunch.slice(5)), [], 'two of four is no train');
 });
 
 test('ics: a calendar event with a 10-minute reminder', () => {
@@ -81,10 +96,43 @@ test('flight: ticket numbers, callsigns, hex and registrations', () => {
   assert.ok(matchesFlight({ hex: '3C6444' }, parseFlightQuery('3c6444')));
 });
 
+test('meteors: each year\'s peak from the IMO solar longitude, and the best time falls in the night "nights" names', async () => {
+  const { showersFor } = await import('../src/core/meteors.js');
+  // the maxima printed in the International Meteor Organization's 2027 Meteor Shower Calendar (UT). Left out: the Eta Aquariids
+  // (the calendar's hour and its longitude are 6 h apart) and the two given to the day or the whole degree
+  for (const [name, at, from] of [['Quadrantids', '2027-01-04T03:25Z', '2026-12-22'], ['Lyrids', '2027-04-23T01:40Z', '2027-04-10'], ['Perseids', '2027-08-13T08:00Z', '2027-08-01'], ['Draconids', '2027-10-09T07:00Z', '2027-10-01'],
+    ['Leonids', '2027-11-18T06:00Z', '2027-11-01'], ['Geminids', '2027-12-14T20:00Z', '2027-12-01'], ['Ursids', '2027-12-23T04:00Z', '2027-12-10']]) {
+    const s = showersFor(51.48, 0, Date.parse(from + 'T18:00Z')).find(x => x.name === name);
+    assert.ok(Math.abs(s.peakMs - Date.parse(at)) < 30 * 60e3, `${name}: ${new Date(s.peakMs).toISOString()}, IMO ${at}`);
+  }
+  const DAY = 86400e3;
+  for (const [lat, lon] of [[51.48, 0], [40.7, -74], [34, -118], [19, 72.8], [35.7, 139.7], [-33.9, 151.2]]) for (const day of ['2026-12-22T18:00Z', '2026-12-27T09:00Z', '2027-08-01T03:00Z', '2027-12-01T12:00Z']) {
+    const t = Date.parse(day);
+    for (const s of showersFor(lat, lon, t)) if (s.bestMs) {
+      const night = x => Math.floor((x + lon * 240e3 - DAY / 2) / DAY), dark = darkWindow(lat, lon, t), now = night(dark.start);
+      assert.equal(night(s.peakMs) - now, s.nights, s.text);
+      assert.ok(Math.abs(s.peakMs - s.peakNoon - DAY / 2) <= DAY / 2, s.name);
+      assert.equal(night(s.bestMs) - now, s.active ? 0 : s.nights, `${lat},${lon} ${day}: ${s.text}`);
+      if (s.active && s.nights && s.radiantAlt >= 10) assert.match(s.text, /best tonight around/);
+      const peak = showersFor(lat, lon, s.peakNoon).find(x => x.name === s.name);   // what the card's Calendar button asks
+      assert.equal(peak.nights, 0); assert.equal(night(peak.bestMs), night(s.peakMs));
+    }
+  }
+  assert.match(showersFor(51.48, 0, Date.parse('2026-12-22T18:00Z')).find(s => s.name === 'Quadrantids').text, /peaks in 13 nights|peaks in 12 nights/);
+});
+
+test('meteors: after the peak night the text never promises one still to come (the peak instant can be later that morning)', async () => {
+  const { showersFor } = await import('../src/core/meteors.js');
+  const q = showersFor(19, 72.8, Date.parse('2027-01-04T02:00Z')).find(s => s.name === 'Quadrantids');
+  assert.ok(q.days > 0 && q.nights === -1); assert.match(q.text, /peaked last night .* tonight, fading/);
+  for (let t = Date.parse('2026-12-22T00:00Z'); t < Date.parse('2027-12-31T00:00Z'); t += 9 * 36e5) for (const lon of [-157.9, -74, 0, 72.8, 151.2])
+    for (const s of showersFor(28, lon, t)) { assert.doesNotMatch(s.text, /peaked .*on the peak night/); assert.doesNotMatch(s.text, /peaks (in|tomorrow).*fading/); }
+});
+
 test('meteors: the Perseids from London in August, the Geminids over New Year, nothing in early June', async () => {
   const { showersFor, activeShowers } = await import('../src/core/meteors.js');
   const per = showersFor(51.48, 0, Date.parse('2026-08-09T12:00:00Z')).find(s => s.name === 'Perseids');
-  assert.ok(per && per.active && Math.round(per.days) === 3, JSON.stringify(per));
+  assert.ok(per && per.active && Math.floor(per.days) === 3, JSON.stringify(per));
   assert.ok(per.radiantAlt > 50 && per.rate > 5 && per.ratePeak > per.rate && per.ratePeak < 100, per.text);
   assert.match(per.text, /peaks in 3 nights/); assert.equal(per.nights, 3);
   assert.ok(activeShowers(Date.parse('2027-01-02T00:00:00Z')).some(s => s.name === 'Quadrantids'));      // wraps past New Year
@@ -223,12 +271,12 @@ test('round 2 fixes: night window, meteor nights, Moon names, debris, short nigh
   assert.ok(w.start > ms('2024-12-10T15:00:00Z') && w.end > ms('2024-12-11T06:00:00Z'), JSON.stringify(w));
   assert.equal(darkWindow(51.5, -0.1, ms('2024-12-10T05:30:00Z')).end < ms('2024-12-10T08:30:00Z'), true);   // without the option: the tail itself
   assert.ok(planetsTonight(51.5, -0.1, ms('2024-12-10T05:30:00Z'), { minLeft: 2 * 3600e3 }).some(p => p.up));
-  // the Perseid peak night (Aug 12/13) is "tonight" from Honolulu (UTC-10) and from Tokyo (UTC+9)
-  // a UT peak date straddles two local nights: Greenwich gets both, Honolulu (UTC-10) the earlier, Tokyo (UTC+9) the later
-  for (const [lat, lon, t, want] of [[51.5, 0, '2026-08-11T20:00:00Z', 0], [51.5, 0, '2026-08-12T20:00:00Z', 0], [21.3, -157.9, '2026-08-12T07:00:00Z', 0], [21.3, -157.9, '2026-08-13T07:00:00Z', -1], [35.7, 139.7, '2026-08-12T11:00:00Z', 0], [35.7, 139.7, '2026-08-11T11:00:00Z', 1]]) {
+  // the Perseids of 2026 peak on Aug 13 about 02:00 UT (solar longitude 140.0): the night of Aug 12/13 everywhere from Honolulu
+  // (UTC-10, where that is the afternoon before it) to Tokyo (UTC+9, the morning after it)
+  for (const [lat, lon, t, want] of [[51.5, 0, '2026-08-11T20:00:00Z', 1], [51.5, 0, '2026-08-12T20:00:00Z', 0], [21.3, -157.9, '2026-08-12T07:00:00Z', 1], [21.3, -157.9, '2026-08-13T07:00:00Z', 0], [35.7, 139.7, '2026-08-12T11:00:00Z', 0], [35.7, 139.7, '2026-08-11T11:00:00Z', 1]]) {
     const per = showersFor(lat, lon, ms(t)).find(s => s.name === 'Perseids'); assert.equal(per.nights, want, `${lon} ${t}: ${per.text}`);
   }
-  assert.match(showersFor(21.3, -157.9, ms('2026-08-13T07:00:00Z')).find(s => s.name === 'Perseids').text, /peaked last night \(still near its best\)/);
+  assert.match(showersFor(21.3, -157.9, ms('2026-08-14T07:00:00Z')).find(s => s.name === 'Perseids').text, /peaked last night \(still near its best\)/);
   // 2024: Harvest Moon Sep 18, Hunter's Oct 17, Corn Moon Aug 19 (not a second Harvest)
   assert.equal(nextFullMoon(ms('2024-08-10T00:00:00Z')).name, 'Sturgeon Moon');   // August's, not a second Harvest
   assert.equal(nextFullMoon(ms('2024-09-05T00:00:00Z')).name, 'Harvest Moon'); assert.equal(nextFullMoon(ms('2024-10-01T00:00:00Z')).name, "Hunter's Moon");

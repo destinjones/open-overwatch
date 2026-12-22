@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Destin Jones. Open Overwatch, MIT License (see LICENSE and NOTICE).
 // Satellites: CelesTrak groups, SGP4 in a worker, ground tracks, passes.
 import { num, idArg } from '../core/format.js';
-import { createTleSource, stampTle } from '../core/tle.js';
+import { celestrakNameUrl, createTleSource, csvToTle, noradOf, stampTle } from '../core/tle.js';
 import { ecfAt, nextPass } from '../core/passes.js';
 import { observer, sunEcef } from '../core/observer.js';
 import { $, C, deg, fmt, haversine, late, Log, Net, rad, sleep, Store } from './util.js';
@@ -60,7 +60,7 @@ export const Sats = {
     const lines = txt.split(/\r?\n/).map(l => l.replace(/\s+$/, '')).filter(l => l.length), out = [];
     for (let i = 1; i < lines.length - 1; i++) {
       const l1 = lines[i], l2 = lines[i + 1]; if (!(l1.startsWith('1 ') && l2.startsWith('2 '))) continue;
-      const id = parseInt(l1.substr(2, 5), 10), mm = parseFloat(l2.substr(52, 11));
+      const id = parseInt(noradOf(l1.substr(2, 5)), 10), mm = parseFloat(l2.substr(52, 11));
       out.push({ id, name: lines[i - 1].trim(), l1, l2, g, inc: parseFloat(l2.substr(8, 8)), period: mm ? 1440 / mm : null, intl: l1.substr(9, 8).trim(), epoch: l1.substr(18, 14).trim(), ecc: parseFloat('0.' + l2.substr(26, 7)) }); i++;
     }
     return out;
@@ -142,8 +142,8 @@ export const Sats = {
     if (o.alt && o.lat != null) { const R = 6371, r = R * Math.acos(R / (R + o.alt)) * 1000; if (isFinite(r) && r > 1000) L.circle([o.lat, o.lon], { radius: r, color: C.sat, weight: 1, opacity: .5, fillOpacity: .05, renderer: vecRenderer }).addTo(tl); }
   },
   async searchByName(q) {
-    const txt = await Net.text(`https://celestrak.org/NORAD/elements/gp.php?NAME=${encodeURIComponent(q)}&FORMAT=TLE`, { throttle: 'celestrak', gap: 2000, timeout: 30000 });
-    const found = this.parse(txt, 'search'); if (!found.length) return null;
+    const txt = await Net.text(celestrakNameUrl(q), { throttle: 'celestrak', gap: 2000, timeout: 30000 });
+    const found = this.parse(csvToTle(txt, { any: true }), 'search'); if (!found.length) return null;
     for (const t of found.slice(0, 25)) if (!this.adhoc.find(x => x.id === t.id)) this.adhoc.push(t);
     if (!lySats.on) Layers.set('sats', true); await this.reload(); return found[0];
   },

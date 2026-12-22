@@ -69,6 +69,14 @@ async function proxy(req, res, params) {
   finally { clearTimeout(t); }
 }
 
+/** A Range header for a file of `size` bytes: [first, last], null (none, several or malformed: send it all), or false (outside it).
+ *  Safari asks for its video files in byte ranges and may not play them from a server that can't answer. */
+function byteRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header || ''); if (!m || (!m[1] && !m[2])) return null;
+  const from = m[1] ? +m[1] : Math.max(0, size - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  if (m[1] && m[2] && +m[2] < +m[1]) return null;
+  return from >= size || (!m[1] && !+m[2]) ? false : [from, to];
+}
 function serveFile(req, res, pathname) {
   let rel; try { rel = decodeURIComponent(pathname).replace(/^\/+/, ''); } catch (e) { return reply(res, 400, 'bad path'); } // a stray % would otherwise kill the helper
   if (rel.includes('\0')) return reply(res, 400, 'bad path');   // fs.stat throws on a NUL byte: any page's <img src=".../%00"> would end the helper
@@ -80,8 +88,12 @@ function serveFile(req, res, pathname) {
       return serveFile(req, res, pathname + 'index.html');
     }
     if (err || !st.isFile()) return reply(res, 404, 'not found');
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store' });
-    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res); // e.g. EBUSY while an editor saves the file
+    const range = byteRange(req.headers.range, st.size), head = { 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+    if (range === false) { res.writeHead(416, { ...head, 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+    const [start, end] = range || [0, Math.max(0, st.size - 1)];
+    res.writeHead(range ? 206 : 200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': range ? end - start + 1 : st.size,
+      ...head, ...(range ? { 'Content-Range': `bytes ${start}-${end}/${st.size}` } : {}) });
+    fs.createReadStream(file, { start, end }).on('error', () => res.destroy()).pipe(res); // e.g. EBUSY while an editor saves the file
   });
 }
 

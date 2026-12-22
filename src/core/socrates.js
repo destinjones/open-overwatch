@@ -3,18 +3,8 @@
 // public catalogue for conjunctions within 5 km over the next 7 days. The site build keeps the closest upcoming ones in
 // data/socrates.json (.github/build_site.py); this module reads that and the raw CSV (for tests and the build).
 
-/** Split one RFC 4180 CSV line (quoted fields may contain commas and doubled quotes). */
-export function csvFields(line) {
-  const out = []; let f = '', q = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (q) { if (c === '"') { if (line[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
-    else if (c === '"') q = true;
-    else if (c === ',') { out.push(f); f = ''; }
-    else f += c;
-  }
-  out.push(f); return out;
-}
+import { csvFields } from './tle.js';
+export { csvFields };
 
 // "STARLINK-1234 [+]": the SATCAT operational status is appended in brackets
 const splitName = s => { const m = /^(.*?)\s*\[([^\]]*)\]\s*$/.exec(s || ''); return m ? [m[1], m[2]] : [(s || '').trim(), '']; };

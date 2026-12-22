@@ -64,7 +64,7 @@ async function start(cmd, args, port, aisPort) {
 }
 
 const get = (port, path, headers = {}) => new Promise((ok, no) => {
-  const r = http.request({ host: '127.0.0.1', port, path, headers, agent: false }, res => { let b = ''; res.on('data', d => { b += d; }); res.on('end', () => ok({ status: res.statusCode, type: res.headers['content-type'] || '', body: b })); });
+  const r = http.request({ host: '127.0.0.1', port, path, headers, agent: false }, res => { let b = ''; res.on('data', d => { b += d; }); res.on('end', () => ok({ status: res.statusCode, type: res.headers['content-type'] || '', headers: res.headers, body: b })); });
   r.on('error', no); r.setTimeout(10000, () => r.destroy(new Error('timeout'))); r.end();
 });
 
@@ -113,6 +113,15 @@ async function checkHelper(t, cmd, args) {
     assert.match((await get(port, '/src/core/cameras.js')).type, /^text\/javascript/);
     assert.match((await get(port, '/manifest.webmanifest')).type, /^application\/manifest\+json/);
     assert.equal((await get(port, '/index.html', { Host: 'evil.example:' + port })).status, 421);
+    // byte ranges, which Safari needs for the clips: one range is answered with it, an impossible one refused, others get the file
+    const whole = await get(port, '/LICENSE'), size = whole.body.length, part = r => get(port, '/LICENSE', { Range: r });
+    assert.equal(whole.headers['accept-ranges'], 'bytes'); assert.ok(size > 500);
+    for (const [r, a, b] of [['bytes=0-1', 0, 1], ['bytes=100-', 100, size - 1], ['bytes=-20', size - 20, size - 1], [`bytes=10-${size + 99}`, 10, size - 1]]) {
+      const x = await part(r);
+      assert.equal(x.status, 206, r); assert.equal(x.headers['content-range'], `bytes ${a}-${b}/${size}`); assert.equal(+x.headers['content-length'], b - a + 1); assert.equal(x.body, whole.body.slice(a, b + 1));
+    }
+    const past = await part(`bytes=${size}-`); assert.equal(past.status, 416); assert.equal(past.headers['content-range'], `bytes */${size}`);
+    for (const r of ['bytes=0-1,5-6', 'bytes=5-2', 'bytes=-', 'lines=1-2']) { const x = await part(r); assert.equal(x.status, 200, r); assert.equal(x.body, whole.body); }
     // a malformed request: a 400 and a closed socket, and the helper carries on
     assert.match(await raw(port, 'NOT A REQUEST\x00\r\n\r\n'), /\b400\b/);   // serve.py answers it HTTP/0.9 style (no status line)
     assert.equal((await get(port, '/index.html')).status, 200);

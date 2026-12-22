@@ -141,6 +141,31 @@ def tunnel(client, rfile, up, secure):
                 pass
 
 
+def byte_range(header, size):
+    """A Range header for a file of `size` bytes: (first, last), None (none, several or malformed: send it all), or False
+    (outside it). Safari asks for its video files in byte ranges. = byteRange in serve.js"""
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", header or "", re.ASCII)
+    if not m or not (m[1] or m[2]) or (m[1] and m[2] and int(m[2]) < int(m[1])):
+        return None
+    first = int(m[1]) if m[1] else max(0, size - int(m[2]))
+    last = min(int(m[2]), size - 1) if m[1] and m[2] else size - 1
+    return False if first >= size or (not m[1] and not int(m[2])) else (first, last)
+
+
+class Part:
+    """`left` bytes of an open file, from where it stands (what copyfile reads for a 206)."""
+    def __init__(self, f, left):
+        self.f, self.left = f, left
+
+    def read(self, n=-1):
+        data = self.f.read(self.left if n is None or n < 0 else min(n, self.left))
+        self.left -= len(data)
+        return data
+
+    def close(self):
+        self.f.close()
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     # pinned, so the Windows registry can't change them (a "text/plain" .js entry would blank every page); = MIME in serve.js
     # (test/serve.test.mjs checks)
@@ -164,6 +189,33 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def send_head(self):  # files only (the relay answers through reply())
+        path = self.translate_path(self.path)
+        if not os.path.isfile(path):
+            return super().send_head()
+        try:
+            f = open(path, "rb")
+        except OSError:
+            self.send_error(404, "not found")
+            return None
+        size = os.fstat(f.fileno()).st_size
+        part = byte_range(self.headers.get("Range"), size)
+        self.send_response(416 if part is False else 206 if part else 200)
+        self.send_header("Accept-Ranges", "bytes")
+        if part is False:
+            f.close()
+            self.send_header("Content-Range", "bytes */%d" % size)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Length", str(part[1] - part[0] + 1 if part else size))
+        if part:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (part[0], part[1], size))
+            f.seek(part[0])
+        self.end_headers()
+        return Part(f, part[1] - part[0] + 1) if part else f
 
     def do_OPTIONS(self):  # no CORS preflight approval: same-origin pages never need one
         self.send_response(204)

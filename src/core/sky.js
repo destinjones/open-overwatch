@@ -11,6 +11,7 @@ import { jdFromMs } from './time.js';
 import { planetPosition, earthPosition, moonGeocentric } from './planets.js';
 import { compass } from './passes.js';
 import { trackPosition } from './craft.js';
+import { tleEpochJd } from './tle.js';
 
 /** Greenwich mean sidereal time, degrees. */
 export const gmst = jd => (((280.46061837 + 360.98564736629 * (jd - 2451545)) % 360) + 360) % 360;
@@ -159,10 +160,11 @@ export function describePass(name, p, { time = utcTime } = {}) {
 
 /**
  * Starlink launches still flying low as a "train" (just after launch they climb from ~300 km in a bright line).
- * tles: [{ id, name, l1, l2 }]. Returns one representative per launch with at least `min` satellites below ~470 km
- * (mean motion over 15.3 revs/day), newest launch first: [{ launch: '2026-123', count, sat }].
+ * tles: [{ id, name, l1, l2 }]. A launch counts when at least `min` of its satellites, and more than half of them, are below
+ * ~470 km (mean motion over 15.3 revs/day) and still bunched within `arc` degrees of one orbit: working Starlinks fly that
+ * low too, but spread evenly round it. Newest launch first: [{ launch: '2026-123', count (in the bunch), sat (its middle) }].
  */
-export function starlinkTrains(tles, { min = 5 } = {}) {
+export function starlinkTrains(tles, { min = 5, arc = 40 } = {}) {
   const groups = new Map();
   for (const t of tles) {
     if (!/STARLINK/i.test(t.name || '')) continue;
@@ -170,9 +172,22 @@ export function starlinkTrains(tles, { min = 5 } = {}) {
     if (!(n > 15.3) || !/^\d{5}$/.test(launch)) continue;
     (groups.get(launch) || groups.set(launch, []).get(launch)).push(t);
   }
-  return [...groups].filter(([, g]) => g.length >= min)
-    .map(([k, g]) => { const yy = +k.slice(0, 2); return { launch: `${yy < 57 ? 2000 + yy : 1900 + yy}-${k.slice(2)}`, count: g.length, sat: g[Math.floor(g.length / 2)] }; })
-    .sort((a, b) => b.launch.localeCompare(a.launch));
+  const out = [];
+  for (const [k, g] of groups) {
+    if (g.length < min) continue;
+    // where each one is along the orbit (perigee + mean anomaly: the orbits are near circles), brought to the newest epoch
+    const jd = g.map(t => tleEpochJd(t.l1)), at = Math.max(...jd);
+    const along = g.map((sat, i) => ({ sat, u: (((+sat.l2.slice(34, 42) + +sat.l2.slice(43, 51) + (at - jd[i]) * 360 * +sat.l2.slice(52, 63)) % 360) + 360) % 360 })).sort((a, b) => a.u - b.u);
+    let from = 0, count = 0;   // the fullest `arc` degrees, which may run through 0
+    for (let i = 0; i < along.length; i++) {
+      let n = 1; while (n < along.length && (along[(i + n) % along.length].u - along[i].u + 360) % 360 <= arc) n++;
+      if (n > count) { count = n; from = i; }
+    }
+    if (count < min || count * 2 <= g.length) continue;
+    const yy = +k.slice(0, 2);
+    out.push({ launch: `${yy < 57 ? 2000 + yy : 1900 + yy}-${k.slice(2)}`, count, sat: along[(from + Math.floor(count / 2)) % along.length].sat });
+  }
+  return out.sort((a, b) => b.launch.localeCompare(a.launch));
 }
 
 /**
