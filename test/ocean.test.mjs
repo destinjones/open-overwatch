@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   parseNdbcLatest, parseNdbcStations, mergeNdbc, waveLook, parseDart, dartStatus, dartUrl, ndbcPage,
   parseCoopsStations, coopsDatum, coopsUrl, parseCoopsLatest, parseCoopsHilo, nextTides, coopsPage,
-  parseGibsColormap, parseGibsDomain, gibsDomainUrl, colormapValue, legendStops, gibsPixel, gibsGeoUrl, SEA_AIR_IMAGERY,
+  parseGibsColormap, parseGibsDomain, gibsDomainUrl, gibsDayWords, colormapValue, legendStops, gibsPixel, gibsGeoUrl, SEA_AIR_IMAGERY,
   aqUrl, parseAirQuality, aqiLook, aqGrid,
 } from '../src/core/ocean.js';
 
@@ -108,8 +108,16 @@ test('GIBS colour maps: ranges, a pixel back to a value, the legend, the tile gr
   assert.equal(parseGibsDomain("<Domains><DimensionDomain><Domain>2026-10-01/2026-10-12/P1D</Domain></DimensionDomain></Domains>"), '2026-10-12');
   assert.equal(parseGibsDomain('<Domain>2026-09-30,2026-10-02/2026-10-05/P1D,2026-10-07</Domain>'), '2026-10-07');
   assert.equal(parseGibsDomain('<Domains/>'), null);
-  assert.equal(gibsDomainUrl(SEA_AIR_IMAGERY.smoke, Date.UTC(2026, 9, 13)), 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/OMPS_Aerosol_Index/default/2km/all/2026-09-23--2026-10-14.xml');
+  assert.equal(gibsDomainUrl(SEA_AIR_IMAGERY.smoke, Date.UTC(2026, 9, 13)), 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/OMPS_NOAA20_NadirMapper_AerosolIndex_380/default/2km/all/2026-06-15--2026-10-14.xml');
   assert.equal(gibsGeoUrl(SEA_AIR_IMAGERY.sst, 5, 5, 6), 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/GHRSST_L4_MUR_Sea_Surface_Temperature/default/default/1km/5/5/6.png');
+});
+
+test('GIBS days: the day shown, an old picture and an unknown day all say so', () => {
+  const now = Date.UTC(2026, 11, 22, 18), { sst, smoke } = SEA_AIR_IMAGERY;
+  assert.equal(gibsDayWords(smoke, '2026-12-22', now), '2026-12-22'); assert.equal(gibsDayWords(sst, '2026-12-20', now), '2026-12-20');
+  assert.equal(gibsDayWords(smoke, '2026-11-02', now), '2026-11-02, 50 days old: NASA has nothing newer');   // how the Suomi NPP product ended
+  assert.match(gibsDayWords(smoke, null, now), /date unknown/); assert.match(gibsDayWords(smoke, 'default', now), /date unknown/);
+  for (const s of [sst, smoke]) assert.doesNotMatch(JSON.stringify(s), /Suomi|SNPP/);
 });
 
 test('Open-Meteo air quality: many points in one request, EPA bands, a grid on round numbers', () => {

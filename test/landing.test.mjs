@@ -183,11 +183,13 @@ test('404.html: trailing punctuation and /india are fixed once, other paths stay
 });
 
 test('the phone rules that fold the nav links beat site.css (a lower specificity left the menu and language buttons off screen)', () => {
-  for (const [p, width] of [['index.html', 860], ['india/index.html', 1020], ['india/hi/index.html', 1020]]) {
+  for (const [p, width] of [['index.html', 1219], ['india/index.html', 1180], ['india/hi/index.html', 1180]]) {
     const html = read(p), block = html.slice(html.indexOf(`@media (max-width:${width}px){`));
     assert.match(block, /^@media \(max-width:\d+px\)\{\s*\.site-nav \.links\{display:none\}/, p);
     assert.doesNotMatch(html, /[{\s]nav \.links\{display:none\}/, p);
   }
+  // widened past the fold with the menu open (a tablet turned on its side): it closes, or the bar's links become a scroll box
+  for (const [p, width] of [['index.html', 1219], ['india/india.js', 1180]]) assert.ok(read(p).includes(`matchMedia('(max-width:${width}px)').addEventListener('change', e => { if (!e.matches) setMenu(false); })`), p);
   assert.match(read('src/app/site.css'), /\.site-nav \.links\{display:flex/, 'if this rule moves, so does the question above');
   // Install app: out of the bar and into the menu where it would push the menu button off screen
   const html = read('index.html');

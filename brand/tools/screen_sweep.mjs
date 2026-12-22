@@ -5,7 +5,8 @@
 //   node brand/tools/screen_sweep.mjs --page globe.html --size 320x568,844x390
 //   node brand/tools/screen_sweep.mjs --page globe.html --eval "document.querySelector('#x').click()" --settle 2000
 // Options: --out DIR (screenshots + sweep.json), --wait MS after load, --settle MS after each resize/--eval, --no-shots,
-//          --init JS (before the page's own scripts: "localStorage.setItem('oo-hints','1')" skips the first-run hint card),
+//          --init JS (before the page's own scripts; this skips the first-run hint cards:
+//          "localStorage.setItem('oo-hints','{\"globe\":1,\"map\":1}')"),
 //          --base URL (a site already up, instead of its own serve.js), --scroll (step through long pages first).
 // The live feeds that must not see automated runs (CelesTrak above all) are always blocked.
 import { spawn } from 'node:child_process';

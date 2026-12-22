@@ -84,6 +84,7 @@ test('exoplanet names: Kepler-90 planets carry its common name, the archive desi
   assert.equal(exoPlanetName('GJ 229', 'A c').name, 'GJ 229 A c');
   assert.equal(exoPlanetName('HU Aqr', 'AB b').name, 'HU Aqr AB b');
   assert.equal(exoPlanetName('TOI-4527', '.01').name, 'TOI-4527.01');
+  assert.equal(exoPlanetName('HD 108236', 'TOI-1233.01').name, 'TOI-1233.01'); assert.equal(exoPlanetName('Kepler-974', 'KOI-1843.03').name, 'KOI-1843.03');   // whole names without a space
   // the view uses it and keeps the old key, so shared links to KOI-351 planets still open them
   const view = readFileSync(new URL('src/solar/exoplanets.js', root), 'utf8');
   assert.match(view, /exoPlanetName\(s\.host, suffix, COMMON\.get\(s\.host\)\)/);

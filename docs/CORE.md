@@ -177,7 +177,7 @@ the samples), how fast, what its mission does next, and how long its signal take
   'moon', and Mars Orbiter Mission around 'mars': a set every 3 days (6 hours for Chandrayaan-3's short stay), within
   ~300 km of Horizons in quiet orbit (~20 km for Chandrayaan-3), but off by up to ~5,000 km across an orbit burn.
   `moonCenterAt`: a centre for callers with no view of their own (the MCP): the Moon from `planets.js`, Earth's centre
-  for 'earth' (Apophis's flyby), null for any other key. Chandrayaan-2's published track ends 2026-11-26 and Aditya-L1's 2027-01-19 (their `end_jd` fields); a
+  for 'earth' (Apophis's flyby), null for any other key. A published track ends at the craft's `end_jd`; a
   working craft past its track reads "No position after <date>: this copy of the JPL Horizons track ends there" in the Solar view.
 - BepiColombo carries one around 'mercury' from its capture (12 November 2026), a set every 6 hours, within ~10 km of
   Horizons. `statusAt`: the status in force at a time (a track's phases, [[jd, status], ...]: BepiColombo "In
@@ -922,7 +922,8 @@ quality, plus the words the cards use. Used by globe, map.
   `parseCoopsLatest` (the API answers errors with HTTP 200), `parseCoopsHilo`, `nextTides`, `coopsPage`, `COOPS_STATIONS`.
 - `SEA_AIR_IMAGERY` (the GIBS layers), `gibsGeoUrl`, `gibsPixel` (which 512 px tile and pixel of the geographic grid hold a
   point), `parseGibsColormap`, `colormapValue` (a pixel's colour back to its value), `legendStops`, `gibsColormapUrl`,
-  `gibsDomainUrl` and `parseGibsDomain` (the newest day a layer has).
+  `gibsDomainUrl` and `parseGibsDomain` (the newest day a layer has), `gibsDayWords` (that day in words: how old the picture
+  is when it is late, or that its date is unknown).
 - `aqUrl` (up to 100 points in one request), `parseAirQuality`, `aqiLook` / `US_AQI` (the EPA's bands), `aqGrid` (a grid
   on round numbers over the view, so caches hit).
 - Card words, metric with imperial in brackets: `buoyRows`, `tideRows`, `aqRows`, `agoWords`, `tempWords`,

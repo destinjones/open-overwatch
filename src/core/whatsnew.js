@@ -16,6 +16,15 @@ export const MAX_LINES = 3;
  *  it is published). */
 export const RELEASES = Object.freeze([
   {
+    version: '0.9.2.20', date: '2026-12-22', title: 'Every screen and engine checked: about 100 bugs fixed',
+    go: 'globe.html',
+    lines: [
+      'Panels, cards and buttons fit phones, phones held sideways, tablets and small laptops on every page.',
+      'City lights stay on the night side, the weather slider moves, and shared plane links work.',
+      'NASA base maps are back on the 2D map, and newly launched satellites are read again.',
+    ],
+  },
+  {
     version: '0.9.2.19', date: '2026-12-02', title: 'A second debugging run: 40 more bugs fixed',
     go: 'globe.html',
     lines: [

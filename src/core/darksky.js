@@ -153,10 +153,11 @@ const WORDS = [[0.75, 'excellent'], [0.5, 'good'], [0.3, 'fair'], [0.12, 'poor']
 
 /**
  * How good tonight is for looking up, from the site's sky (skyAt), the Moon (moonOver) and the clouds (clouds.js
- * night(): { mean, clear }), any of which may be missing. { score 0-1, word, sqm (the sky you will really have), text }.
+ * night(): { mean, clear }), any of which may be missing. dark: false when the Sun never gets 6° down in the next day. { score 0-1, word, sqm (the sky you will really have), text }.
  */
-export function tonightQuality({ sky = null, moon = null, clouds = null, time = ms => new Date(ms).toISOString().slice(11, 16) } = {}) {
+export function tonightQuality({ sky = null, moon = null, clouds = null, dark = true, time = ms => new Date(ms).toISOString().slice(11, 16) } = {}) {
   const site = sky ? sky.total : NATURAL_MCD * 1.5;
+  if (!dark) return { score: 0, word: 'too light', sqm: sqmFromMcd(site), text: 'Tonight: it does not get dark here.' };
   // the Moon counts unless it leaves at least two hours (or most of the night) moonless
   const moonFree = moon && (moon.moonless >= Math.min(2, 0.6 * moon.darkHours));
   const eff = sqmFromMcd(site + (moon && !moonFree ? moon.mcd : 0));

@@ -76,6 +76,8 @@ test('darksky: the Moon over the night and "how good is tonight"', () => {
   assert.equal(tonightQuality({ sky: park, moon: fresh, clouds: cloudy }).word, 'not worth it');
   assert.ok(['poor', 'not worth it'].includes(tonightQuality({ sky: city, moon: fresh, clouds: clear }).word));
   assert.match(tonightQuality({ sky: park, moon: fresh }).text, /no cloud forecast yet/);
+  const light = tonightQuality({ sky: park, clouds: clear, dark: false });   // midsummer in the far north: no rating at all
+  assert.equal(light.text, 'Tonight: it does not get dark here.'); assert.equal(light.score, 0); assert.ok(Number.isFinite(light.sqm));
   near(tonightQuality({ sky: park, moon: full, clouds: clear }).sqm, 18.5, 0.8, 'a full Moon high brightens a dark sky to ~SQM 18.5');
 });
 

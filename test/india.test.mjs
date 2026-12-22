@@ -96,6 +96,14 @@ test('a self-hosted Devanagari font, with its licence; no Google Fonts', () => {
   assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/);
 });
 
+test('no page states where a spacecraft track ends: such dates go stale at every refresh, and each card has the real one', () => {
+  for (const f of ['india/index.html', 'india/hi/index.html', 'guide.html']) {
+    const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, /(tracks?|ट्रैक)[^<.।]{0,60}(runs to|until|ends on)[^<.।]{0,20}20\d\d|ट्रैक[^<।]{0,40}20\d\d तक/i, f);
+  }
+  assert.match(readFileSync(new URL('../src/solar/spacecraft.js', import.meta.url), 'utf8'), /Track ends/);
+});
+
 test('no tracking: no pixel, no analytics, utm tags only removed', () => {
   const js = read('india/india.js');
   for (const t of [html, js]) assert.doesNotMatch(t, /fbq\(|connect\.facebook|facebook\.net|gtag\(|googletagmanager|google-analytics|plausible|clarity\.ms|document\.cookie/i);

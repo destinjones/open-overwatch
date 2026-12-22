@@ -8,6 +8,41 @@ file was built from.
 
 ## [Unreleased]
 
+## [0.9.2.20] - 2026-12-22
+
+Every screen and engine checked: about 100 bugs fixed.
+
+### Fixed
+- Globe layout: the header fits tablets and small laptops (Layers, Classic map and About ran off the edge); the Weather
+  panel no longer opens past the top of a phone held sideways; list rows no longer print over each other; panels, cards
+  and strips share one layout that follows the window and the way a tablet is turned; the header's Layers button works.
+- Globe picture: city lights no longer shine over land in daylight when 3D terrain is on; no blue flash after loading; the
+  aurora no longer paints stray values along the equator.
+- Globe controls: the weather time slider moves; shared plane links and "Find flight" work; the time travel slider works from
+  the keyboard; search puts the thing meant first ("ISS", "Etna", "Tokyo"); when the USGS feed does not answer, the counts
+  say so instead of showing 0.
+- Solar System: NOW and the whole time bar fit on phones; headers no longer cover cards on tablets and phones held
+  sideways; dragging or pinching on a label moves the view; jumps to eclipses and occultations keep them in sight; flying to
+  a bright star shows the star.
+- 2D map: the Layers sheet on phones shows its layers and every control; the opening screen can always be left on small
+  phones held sideways; the forecast bar, the measure card and the zoom buttons keep clear of each other; the night shade
+  crosses the 180th meridian; the "/" and Escape keys do what they say.
+- NASA pictures: the true colour and night base maps and the smoke layer use NOAA-20, as the Suomi NPP ones have ended
+  (the maps were black, the smoke seven weeks old).
+- Satellites with six-digit catalogue numbers, so nearly everything launched since mid-2026, are read by the site build
+  (from CelesTrak's CSV).
+- Tonight: no more Starlink "trains" that spread out long ago; meteor peak nights are right for every time zone; no "dark
+  sky" rating where it never gets dark.
+- Country headlines ask for fresh ones when the saved copy is empty or old.
+- Every page keeps text and buttons clear of a phone's notch when held sideways.
+
+### Changed
+- Fresh tracks from JPL Horizons for Chandrayaan-2 (to 2027-01-15), Aditya-L1 (to 2027-03-22) and Hayabusa2 (to 2027-03-01).
+
+### Added
+- Browser tests of the layout at six screen sizes, the lighter pages also in Firefox and Safari's engine, and
+  brand/tools/screen_sweep.mjs, which measures every page at 25 sizes.
+
 ## [0.9.2.19] - 2026-12-02
 
 A second debugging run: 40 more bugs fixed.

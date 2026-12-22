@@ -16,13 +16,14 @@ export function auroraColor(p) {
 export const auroraAlpha = p => Math.min(235, 40 + p * 4);
 
 /** OVATION's answer → { grid (Float32Array, 181 rows from 90°S, 360 columns from 0°E), at ('Forecast Time'), peak, cells20
- *  (cells of 20% or more) }. Longitudes may come as -180..180 or 0..359. */
+ *  (cells of 20% or more) }. Longitudes may come as -180..180 or 0..359. Cells within 30° of the equator are left out:
+ *  the model has no aurora there, yet the feed has carried a few per cent along the equator, which painted a green line. */
 export function parseOvation(d) {
   const grid = new Float32Array(360 * 181); let peak = 0, cells20 = 0;
   for (const c of (d && d.coordinates) || []) {
     if (!Array.isArray(c)) continue;
     const lon = Math.round(+c[0]), lat = Math.round(+c[1]), v = +c[2];
-    if (!Number.isFinite(lon) || !Number.isFinite(lat) || !Number.isFinite(v) || lat < -90 || lat > 90) continue;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || !Number.isFinite(v) || lat < -90 || lat > 90 || Math.abs(lat) < 30) continue;
     grid[(lat + 90) * 360 + ((lon % 360) + 360) % 360] = v;
     if (v > peak) peak = v; if (v >= 20) cells20++;
   }

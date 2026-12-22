@@ -229,7 +229,9 @@ test('aurora: OVATION grid, spot reading, both pictures', () => {
   const o = parseOvation(d);
   assert.equal(o.at, '2026-10-12T10:00:00Z'); assert.equal(o.peak, 90); assert.equal(o.cells20, 2);
   assert.equal(ovationAt(o.grid, 65.2, 0.4), 40); assert.equal(ovationAt(o.grid, 65, -1), 10); assert.equal(ovationAt(o.grid, -70, -180), 90);
-  assert.equal(parseOvation({ coordinates: [[-10, 0, 5]] }).grid[90 * 360 + 350], 5);   // -180..180 longitudes too
+  assert.equal(parseOvation({ coordinates: [[-10, 60, 5]] }).grid[150 * 360 + 350], 5);   // -180..180 longitudes too
+  const line = parseOvation({ coordinates: [[10, 0, 4], [10, -2, 4], [10, 29, 9], [10, 30, 3]] });   // the feed's stray values along the equator
+  assert.equal(line.peak, 3); assert.equal(ovationAt(line.grid, 0, 10), 0); assert.equal(ovationAt(line.grid, 30, 10), 3);
   const eq = paintEquirect(o.grid);
   assert.equal(eq.length, 360 * 181 * 4);
   const at = (lat, lon) => ((90 - lat) * 360 + (lon + 180)) * 4;   // top row 90°N, left column 180°W

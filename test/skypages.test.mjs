@@ -89,6 +89,21 @@ test('titles, descriptions and headings: unique, with the city, in the page\'s l
   for (const p of PAGES) assert.equal((page(p).match(/<h1>/g) || []).length, 1, p);
 });
 
+test('every page has the tab icon, keeps clear of a notch, and the lists can say that no city matches', () => {
+  for (const p of PAGES) {
+    const html = page(p), icon = html.match(/<link rel="icon" href="([^"]+)" type="image\/svg\+xml">/)[1];
+    assert.equal(new URL(icon, SITE + 'sky/' + p).href, SITE + 'brand/emblem/favicon.svg', p);
+  }
+  assert.ok(existsSync(join(ROOT, 'brand/emblem/favicon.svg')));
+  assert.match(readFileSync(join(out, 'sky', 'sky.css'), 'utf8'), /body\{[^}]*env\(safe-area-inset-left,0px\)/);
+  // the Hindi list is searched by the English name too (src/sky/cityfind.js reads data-en)
+  assert.match(page('hi/index.html'), /<li data-en="Pune"><a href="pune\/">/); assert.doesNotMatch(page('index.html'), /data-en/);
+  assert.match(page('index.html'), /<p id="none" class="note" role="status" data-text="No city by that name[^"]+"><\/p>/);
+  assert.match(page('hi/index.html'), /<p id="none" class="note" role="status" data-text="इस नाम का कोई शहर[^"]+"><\/p>/);
+  const find = readFileSync(join(ROOT, 'src/sky/cityfind.js'), 'utf8');
+  assert.match(find, /li\.dataset\.en/); assert.match(find, /none\.dataset\.text/);
+});
+
 test('canonical and hreflang: each page names itself; the English and Hindi pages of an Indian city point at each other', () => {
   const en = `${SITE}sky/pune/`, hi = `${SITE}sky/hi/pune/`;
   assert.deepEqual(links(page('pune/index.html'), 'canonical'), [[null, en]]);

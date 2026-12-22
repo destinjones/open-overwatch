@@ -18,12 +18,15 @@ export function formatUtc(jd, { suffix = ' UTC' } = {}) {
 
 /**
  * Simulation clock. `rate` is in simulated days per real second; at REAL_TIME and in sync with the wall clock it is
- * "live" and follows Date.now() exactly instead of accumulating frame times.
+ * "live" and follows Date.now() exactly instead of accumulating frame times. Running into min or max stops it (rate 0,
+ * as if paused) and calls onLimit, so nothing goes on saying that it runs.
  */
 export class SimClock {
   /** @param {{ jd?: number, rate?: number, min?: number, max?: number, now?: () => number }} [opts] */
   constructor({ jd, rate = REAL_TIME, min = -Infinity, max = Infinity, now = () => Date.now() } = {}) {
     this.jd = jd ?? jdNow(now()); this.rate = rate; this.min = min; this.max = max; this.now = now;
+    /** @type {null | (() => void)} */
+    this.onLimit = null;
     this.live = rate === REAL_TIME && Math.abs(this.jd - jdNow(now())) < 1 / 1440;
   }
   setRate(rate) {
@@ -36,7 +39,7 @@ export class SimClock {
   /** Advance by dt real seconds. */
   tick(dt) {
     this.jd = this.live ? jdNow(this.now()) : this.jd + this.rate * dt;
-    if (this.jd < this.min || this.jd > this.max) { this.jd = Math.min(this.max, Math.max(this.min, this.jd)); this.live = false; }
+    if (this.jd < this.min || this.jd > this.max) { this.jd = Math.min(this.max, Math.max(this.min, this.jd)); this.live = false; this.rate = 0; this.onLimit?.(); }
     return this.jd;
   }
 }

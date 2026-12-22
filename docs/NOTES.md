@@ -178,7 +178,12 @@ Feeds now: IR clouds = NASA GIBS band-13 clean IR from GOES-East/West + Himawari
 RainViewer radar maxNativeZoom 7; submarine cables live from submarinecablemap.com via the helper (GitHub copy as
 fallback); GDACS paged (up to 1000 events); radio-browser hosts all/de1/de2; GDELT not relayed (rate-limit replies
 arrive without CORS and are reported as such); airplanes.live only when picked (403 without permission); CelesTrak
-`noaa` group gone (in `weather`), `last-30-days` often has no TLE-format data (new catalog numbers outgrow TLE).
+`noaa` group gone (in `weather`), `last-30-days` often has no TLE-format data. Since about July 2026 new objects are numbered from
+100000 up, and CelesTrak's TLE format (five columns) leaves them out of **every** group: crew ships, new Starlinks. So the site
+build asks for FORMAT=CSV and writes TLE lines itself, those numbers in Alpha-5 (100158 -> A0158; `csv_to_tles` in build_site.py,
+`csvToTle` in core/tle.js for the download version; test/tle.test.mjs holds the two to the same bytes and rules: one broken row, or 2 % of a long list, is skipped; more, or a last row cut short, refuses the answer). `parseTle` gives the plain
+number as `id` everywhere, so SOCRATES, links, search and cards need nothing special. Archived pages (/v/) read the same files:
+their globe shows "A0158", their 2D map (parseInt) drops those objects.
 Helpers (serve.js/serve.py) are locked down: Host check, /proxy only for the helper's own pages, no ACAO, each
 redirect hop re-checked against the allowlist. Keep their allowlists = NEEDS_RELAY (+ old hosts for archived pages;
 test/relayhosts.test.mjs checks since 2026-10-17). Their aisstream tunnel and later hardening: "Local helpers" below.
@@ -218,8 +223,9 @@ test/relayhosts.test.mjs checks since 2026-10-17). Their aisstream tunnel and la
   (src/globe/overpass.js): one request at a time, a pause as long as the last request took, the fastest healthy server.
 
 ## 3D terrain and aircraft motion (terrain.js, aircraft.js) — 2026-10-10
-- Terrain: Re:Earth's keyless quantized mesh (Mapterhorn + EGM2008, ellipsoid heights, vertex normals; the globe's own
-  lighting stays off below ~20 km, so close up the photo's shading carries the relief). A layer: desktop on, phones off.
+- Terrain: Re:Earth's keyless quantized mesh (Mapterhorn + EGM2008, ellipsoid heights). Its vertex normals are
+  deliberately not requested (`requestVertexNormals: false`): with them Cesium ignores the imagery layers' dayAlpha and
+  nightAlpha, and the city lights shine through the day side. The photo's shading carries the relief. Desktop on, phones off.
 - `globe.getHeight` costs ~0.8 ms a point (it intersects the drawn tile's mesh): never per car or per plane. Exact
   heights come from `sampleTerrainMostDetailed` in batches of 500 and are kept per rounded point (Terrain.ground);
   coarse ones (level 9) keep far or low things out of hills without pulling detailed tiles for a whole country
@@ -1378,7 +1384,8 @@ is coming.
 - **ISRO missions** (make_spacecraft.py, JPL Horizons): Chandrayaan-1, -2, the Chandrayaan-3 propulsion module, Vikram,
   the Mars Orbiter Mission and Aditya-L1. A working craft past its last sample reads "past the published track (JPL
   Horizons)", not "mission over", and inLocal stops at the track's end. Moon-centred orbits can be off by up to ~5,000 km
-  around orbit raising or lowering burns (craft.js). Chandrayaan-2's track ends 2026-11-26 and Aditya-L1's 2027-01-19:
+  around orbit raising or lowering burns (craft.js). Tracks end at their `end_jd` (Chandrayaan-2's a few weeks
+  ahead); no page text states the dates. test/solar.test.mjs prints a WARNING 60 days before for every craft still flying,
   test/india.test.mjs prints a WARNING two weeks before an India link loses its position; rerun `python
   brand/tools/make_spacecraft.py --only "Chandrayaan-2,Aditya-L1"` and republish (ROADMAP).
 - **Apophis** (data/solar/apophis.json from JPL Horizons, core/whereis.js TRACKS): hourly Earth-centred sets through the

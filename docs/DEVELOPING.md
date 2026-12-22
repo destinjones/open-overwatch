@@ -144,6 +144,7 @@ checks are left out, but `india.test.mjs` and the licence test fail. What they c
 | `license.test.mjs` | the licence check of the dependency tree (`brand/tools/license_check.mjs`): SPDX expressions against the allowlist |
 | `e2esupport.test.mjs` | the browser tests' machinery without a browser: the PNG codec and picture comparison, every feed fixture read by the real parsers, which URL gets which fixture |
 | `relayhosts.test.mjs`, `airgrid.test.mjs`, `globesite.test.mjs`, `poll.test.mjs` | the relay host lists agree (`PUBLIC_RELAY_HOSTS` = the Worker's table ⊆ `NEEDS_RELAY` ⊆ both helpers, no dead entries) and the Worker's own refusal is told apart from a feed's 403; the 2D map's 250 nm aircraft grid and that no aircraft feed goes through the website's relay; the globe on the published site (a refused host stops for the visit, no 0 shown for aircraft no feed sent); feed timers that rest in a hidden tab |
+| `globesearch.test.mjs` | the globe's search order (`src/globe/searchrank.js`: what was meant comes first) and source checks for the December 2026 fixes that need a browser to run |
 | `globeux.test.mjs`, `quality.test.mjs` | the globe's boot watchdog, push-to-talk's Space guard and the phone layout's CSS; the graphics levels (render scale, FXAA, limb halo, cloud taps), the automatic step-down, Starlink off by default on phones |
 | `ecfvel.test.mjs`, `decay.test.mjs`, `smallbodies.test.mjs` | the satellite workers' Earth-fixed velocity from one SGP4 run (on `src/vendor/satellite.min.js`, so no npm install); re-entry windows against published re-entries (Tiangong-1, GOCE); the packed small-body format (near-parabolic comets stay below e = 1) |
 | `darksky.test.mjs`, `lightpollution.test.mjs`, `deepsky.test.mjs`, `spaceweather.test.mjs`, `alerts.test.mjs` | dark skies in words and the nearest darker sky; the light pollution grid at known places; the OpenNGC catalogue and what is up tonight; SWPC's Sun data from captured answers; reminders that fire once, on time or late after the tab slept |
@@ -166,7 +167,8 @@ The tests of `.github/build_site.py` (`sitebuild`, `sitebudget`, `tlearchive`) r
 replaced by a fake, and are skipped when no Python is installed.
 
 **One check reads the real date.** `test/india.test.mjs` warns, without failing, from two weeks before an ISRO track it
-links to runs out (Chandrayaan-2 on 2026-11-26, Aditya-L1 on 2027-01-19): a `WARNING` diagnostic in the test output that
+links to runs out (its `end_jd` in `data/solar/spacecraft.json`), and `test/solar.test.mjs` from 60 days before for every craft
+still flying: a `WARNING` diagnostic in the test output that
 names the refresh, `python brand/tools/make_spacecraft.py --only "Chandrayaan-2,Aditya-L1"` (JPL Horizons, a few
 requests: downloading is the owner's call). After that date the India page's "now" links show the craft with no
 published position until the data is rebuilt and republished.

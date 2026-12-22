@@ -60,14 +60,15 @@ try {
 // ---- nav background once scrolled; reveal on scroll
 const nav = $('#nav');
 addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { passive: true });
-// the phone menu (under 1020px the section links fold away behind #menuBtn; opening it moves focus to the first link, as
-// the button comes after them in tab order): a link, Escape or a tap elsewhere closes it
+// the phone menu (under 1181px the section links fold away behind #menuBtn; opening it moves focus to the first link, as
+// the button comes after them in tab order): a link, Escape, a tap elsewhere or a wide enough screen closes it
 const menuBtn = $('#menuBtn');
 const setMenu = open => { nav.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); if (open) $('#navLinks a').focus({ preventScroll: true }); };
 menuBtn.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
 $('#navLinks').addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
 addEventListener('click', e => { if (nav.classList.contains('open') && !nav.contains(e.target)) setMenu(false); });
+matchMedia('(max-width:1180px)').addEventListener('change', e => { if (!e.matches) setMenu(false); });
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 6) * 60 + 'ms'; io.observe(el); });
 

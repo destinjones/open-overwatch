@@ -549,8 +549,8 @@ test('spacecraft: a working craft whose track runs out soon is flagged for a ref
 
 test('spacecraft: a craft past its published track draws no trail (Hera, Chandrayaan-2, Hayabusa2, Aditya-L1, BepiColombo)', () => {
   const by = Object.fromEntries(CRAFT.map(c => [c.name, c]));
-  const at = (n, y, m, d) => [by[n], jdFromMs(Date.UTC(y, m - 1, d))];
-  for (const [c, jd] of [at('Hera', 2027, 3, 1), at('Chandrayaan-2', 2027, 3, 1), at('Hayabusa2', 2027, 3, 1), at('Aditya-L1', 2027, 3, 1), at('BepiColombo', 2027, 10, 1)]) {
+  for (const c of ['Hera', 'Chandrayaan-2', 'Hayabusa2', 'Aditya-L1', 'BepiColombo'].map(n => by[n])) {
+    const jd = c.end_jd + 30;   // from the track itself: a refresh moves its end
     assert.equal(missionPhase(c, jd), 'beyond the data', c.name);
     const r = trailRanges(c, jd);
     assert.equal(r.flown[1], 0, `${c.name}: ${r.flown[1]} trail samples`); assert.ok(r.ahead[1] <= 1 && r.over, c.name);

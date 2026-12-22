@@ -7,8 +7,8 @@
 CI runs them on every push with a coverage floor (`npm run coverage`), plus a syntax check of every module and a link
 check of every page. [DEVELOPING.md](DEVELOPING.md#3-tests) has the table of what each file covers. Two kinds behave differently: the site
 build's tests (`sitebuild`, `sitebudget`, `tlearchive`) run `.github/build_site.py` in Python and are skipped without
-it, and `test/india.test.mjs` reads the real date: from two weeks before an ISRO track runs out (Chandrayaan-2 on
-2026-11-26, Aditya-L1 on 2027-01-19) it prints a `WARNING` diagnostic, without failing, that names the refresh
+it, and `test/india.test.mjs` reads the real date: from two weeks before an ISRO track runs out (60 days for
+every craft still flying, in `test/solar.test.mjs`) it prints a `WARNING` diagnostic, without failing, that names the refresh
 (`python brand/tools/make_spacecraft.py --only "Chandrayaan-2,Aditya-L1"`).
 
 ### Type check and lint
@@ -66,6 +66,8 @@ npx playwright test                          # everything: desktop + phone, ~4 m
 npx playwright test e2e/map.spec.mjs         # one page
 npx playwright test --project=phone          # only the phone layouts
 npx playwright test -g "share link"          # by name
+npx playwright install firefox webkit         # once, then the @light layout checks in Firefox and Safari's engine
+OO_E2E_ENGINES=1 npx playwright test          #   (CI: the separate `engines` job)
 ```
 
 **Which browser.** Playwright's Chromium when it is installed (`npx playwright install chromium`; CI installs
@@ -110,6 +112,7 @@ error status for one of the site's own files (`e2e/support/fixtures.mjs`); a tes
 | `solar.spec.mjs` | the Solar System: boot, search (Mars, Voyager, Halley, arrow keys, Esc, nothing found), a link with a body, moment and distance, `#q=`, Share, the clock buttons, layers and the mission and comet lists, Chandrayaan-2 circling the Moon on screen with its height on the card |
 | `tonight.spec.mjs` | Tonight with the clock fixed at 2026-10-13 19:00 UTC in London: planets, meteors, Moon, the 2027 eclipse, clouds, launches, the ISS and crew; remembering and forgetting the place, Greenwich without permission, a launch's Details to the globe, Share; a `#at=lat,lon` link (answers for that place, saves nothing), a typed place (only the words go to Photon), the embed (`#embed=1`: chosen sections, no location buttons or toasts) |
 | `phone.spec.mjs` | the `phone` project (Pixel 7, touch): every page fits the width, the 2D map's bottom bar and sheets, a tapped quake, the globe's phone dock and sheets (and its Low level: 30 fps cap, 0.66 render scale, no FXAA, Starlink off), the Solar System's menu and search, tap-target sizes |
+| `layout.spec.mjs` | every screen size: at 320x568, 667x375 and 844x390 (touch) and 1024x600, 1024x768 and 1366x768 (mouse), on the globe, the Solar System, the 2D map, the landing page and Tonight: the main controls are inside the window with nothing over them (`e2e/support/layout.mjs` names what covers what), panels open and close, nothing scrolls sideways. A view boots once and is resized. Tests tagged `@light` (no WebGL) also run in Firefox and WebKit |
 | `visual.spec.mjs` | picture checks of five still views (below) |
 
 **Picture checks** (`visual.spec.mjs`, `e2e/support/snap.mjs`): the globe over Europe and Saturn at fixed moments with the

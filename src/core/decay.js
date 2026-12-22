@@ -32,7 +32,7 @@
 // raising itself, whose B* alone would say it is falling). Callers may also pass the last 30 days' launches to leave out. Lift,
 // tumbling, the fortnightly and 11-year swings of the Sun beyond the one F10.7 number.
 
-import { tleEpochMs } from './tle.js';
+import { noradOf, tleEpochMs } from './tle.js';
 import { stamp, rep } from './liveprov.js';
 
 export const MU = 398600.4418;        // km³/s²
@@ -95,7 +95,7 @@ export function elements(l1, l2) {
   const n = +l2.slice(52, 63), e = Number('0.' + l2.slice(26, 33).trim()), ndot2 = +l1.slice(33, 43);
   const a = Math.cbrt(MU / (n * TAU / 86400) ** 2);
   return {
-    id: l1.slice(2, 7).trim(), epochMs: tleEpochMs(l1), n, ndot: 2 * (Number.isFinite(ndot2) ? ndot2 : 0), bstar: expField(l1.slice(53, 61)),
+    id: noradOf(l1.slice(2, 7)), epochMs: tleEpochMs(l1), n, ndot: 2 * (Number.isFinite(ndot2) ? ndot2 : 0), bstar: expField(l1.slice(53, 61)),
     incl: +l2.slice(8, 16), raan: +l2.slice(17, 25), e, argp: +l2.slice(34, 42), M: +l2.slice(43, 51),
     a, perigeeKm: a * (1 - e) - RE, apogeeKm: a * (1 + e) - RE, periodMin: 1440 / n,
   };

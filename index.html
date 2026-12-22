@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Content-Security-Policy: see docs/NOTES.md "Supply chain". Inline scripts are allowed by hash (node brand/tools/sri.mjs --csp after editing one). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/ 'sha256-xGhqPWfVJ5eZzFmi+3NU+cf35YKH/FRRKgl/l77818k='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/ 'sha256-az2fePO7TYEme4MTqcff0cyInwe4mr+u5M1zVW0i3lI='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04060a">
 <title>Open Overwatch · the whole planet, live</title>
@@ -50,11 +50,14 @@ h2{font-size:var(--oo-fs-h2-xl)}
 h3{font-size:30px}
 .lede{max-width:620px}
 
-/* ---- nav (src/app/site.css .site-nav.over): the bar carries the CTA; under 860px the links fold behind #menuBtn */
-@media (max-width:860px){
-  .site-nav .links{display:none} nav .btn{margin-left:auto} .menu-btn{display:inline-flex;margin-left:0} .site-nav .wrap{gap:12px}   /* as specific as site.css's .site-nav .links, which it must beat; nav.open .links beats this */
+/* ---- nav (src/app/site.css .site-nav.over): the bar carries the CTA; under 1220px (eight links, Install app and the CTA
+   need that much) the links fold behind #menuBtn */
+.site-nav .brand{flex:none}   /* WebKit squeezed it below its text, under the CTA */
+nav .btn{white-space:nowrap}
+@media (max-width:1219px){
+  .site-nav .links{display:none} nav .btn{margin-left:auto} nav .btn.oo-install + .btn{margin-left:0} .menu-btn{display:inline-flex;margin-left:0} .site-nav .wrap{gap:12px}   /* as specific as site.css's .site-nav .links, which it must beat; nav.open .links beats this */
   /* the menu: the same links, stacked under the bar */
-  nav.open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;left:0;right:0;margin:0;padding:6px var(--gut) 14px;
+  nav.open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;left:0;right:0;margin:0;padding:6px var(--gut-r) 14px var(--gut-l);
     background:rgba(4,6,10,.97);border-bottom:1px solid var(--line);font-size:14px}
   nav.open .links a{padding:8px 0;border-bottom:1px solid var(--line)} nav.open .links a:last-child{border-bottom:0} nav.open .links a::after{display:none}
 }
@@ -85,7 +88,7 @@ h3{font-size:30px}
 .cta-note a{color:var(--ink-dim)}
 .cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .cta-note{font:13px/1.4 var(--mono);color:var(--ink-faint);margin-top:16px;letter-spacing:.04em}
-.hud{position:absolute;inset:84px var(--gut) 26px;pointer-events:none;z-index:-1}
+.hud{position:absolute;inset:84px var(--gut-r) 26px var(--gut-l);pointer-events:none;z-index:-1}
 .hud i{position:absolute;width:26px;height:26px;border:1px solid rgba(125,255,166,.45)}
 .hud i:nth-child(1){top:0;left:0;border-width:1px 0 0 1px}.hud i:nth-child(2){top:0;right:0;border-width:1px 1px 0 0}
 .hud i:nth-child(3){bottom:0;left:0;border-width:0 0 1px 1px}.hud i:nth-child(4){bottom:0;right:0;border-width:0 1px 1px 0}
@@ -95,7 +98,7 @@ h3{font-size:30px}
   background:linear-gradient(180deg,transparent calc(100% - 120px),rgba(125,255,166,.06) calc(100% - 18px),rgba(125,255,166,.22) 100%);animation:scan 7s linear infinite}
 @keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(calc(10% + 120px))}}
 .hero.off .scan{animation:none}
-.feed{position:absolute;right:var(--gut);bottom:clamp(40px,9vh,110px);width:340px;border:1px solid var(--line-strong);
+.feed{position:absolute;right:var(--gut-r);bottom:clamp(40px,9vh,110px);width:340px;border:1px solid var(--line-strong);
   background:rgba(6,9,14,.72);backdrop-filter:blur(10px);font:12.5px/1.5 var(--mono);z-index:2}
 .feed header{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--ink-dim);letter-spacing:.14em;text-transform:uppercase;font-size:11px}
 .feed header b{color:var(--accent);font-weight:500}
@@ -121,6 +124,7 @@ h3{font-size:30px}
 }
 @media (max-width:400px){.site-nav .wrap{gap:8px} nav .btn.small{padding:10px 12px;letter-spacing:.06em}}
 @media (max-width:380px){.brand{font-size:15px;gap:7px;letter-spacing:.05em} .brand img{width:24px;height:24px}}   /* 360px phones: the bar fits */
+@media (max-width:339px){.brand{font-size:13px;letter-spacing:.02em} nav .btn.small{padding:10px;letter-spacing:.02em}}
 
 /* ---- proof: the real sweep */
 .proof{padding-bottom:clamp(60px,9vw,110px)}
@@ -223,7 +227,7 @@ section{padding:clamp(80px,12vw,150px) 0}
 
 /* fleet */
 .fleet{background:radial-gradient(ellipse at 50% 40%,#0b1320 0%,var(--bg) 65%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
-.viewer{position:relative;height:clamp(380px,62vh,640px);margin:0 calc(var(--gut) * -1)}
+.viewer{position:relative;height:clamp(380px,62vh,640px);margin:0 calc(var(--gut-r) * -1) 0 calc(var(--gut-l) * -1)}
 model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-color:var(--accent)}
 .mv-poster{all:unset;box-sizing:border-box;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;cursor:pointer;z-index:1}
 .mv-poster img{width:min(240px,52vw);height:auto;aspect-ratio:1;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6));transition:transform var(--oo-dur-4) var(--oo-ease-out)}
@@ -239,7 +243,7 @@ model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-co
 .picker button[aria-pressed=true]{border-color:var(--sat);color:var(--sat);background:rgba(217,204,255,.07)}
 .spec{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:22px;font:12.5px var(--mono);color:var(--ink-dim);letter-spacing:.06em}
 .spec b{color:var(--ink);font-weight:500}
-.hint{position:absolute;left:var(--gut);bottom:14px;font:11px var(--mono);letter-spacing:.14em;color:var(--ink-faint);text-transform:uppercase}
+.hint{position:absolute;left:var(--gut-l);bottom:14px;font:11px var(--mono);letter-spacing:.14em;color:var(--ink-faint);text-transform:uppercase}
 
 /* launch in the browser: version picker + version history (data: versions.json, built by .github/build_site.py) */
 .launch{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);border:1px solid var(--line-strong);background:linear-gradient(160deg,#0a1119,#05080c);padding:clamp(22px,3.4vw,40px);position:relative;margin-top:34px}
@@ -381,7 +385,7 @@ code{font:14px var(--mono);background:var(--panel-2);border:1px solid var(--line
   <div class="wrap">
     <div class="eyebrow rv">Live · open data · in your browser</div>
     <h1 class="rv">From your street to the cosmic web. <span class="glow">Live.</span></h1>
-    <p class="lede rv">Open Overwatch is the whole planet as it is right now: 18,000+ satellites (every active one plus three debris clouds), storms, quakes, rocket launches and tonight's sky over your street, on a 3D Earth that zooms without a cut past the planets to 43,000 galaxies. Pulled from public feeds and drawn in your browser.</p>
+    <p class="lede rv">Open Overwatch is the whole planet as it is right now: 18,000+ satellites (the active ones CelesTrak lists plus three debris clouds), storms, quakes, rocket launches and tonight's sky over your street, on a 3D Earth that zooms without a cut past the planets to 43,000 galaxies. Pulled from public feeds and drawn in your browser.</p>
     <ul class="trust rv" aria-label="What it doesn't ask for">
       <li>No account</li><li>No install</li><li>No tracking</li><li>Open source, MIT</li>
     </ul>
@@ -718,14 +722,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // nav background once scrolled
 const nav = $('#nav');
 addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { passive: true });
-// the phone menu (under 860px the links fold away behind #menuBtn; opening it moves focus to the first link, as the button
-// comes after them in tab order): a link, Escape or a tap elsewhere closes it
+// the phone menu (under 1220px the links fold away behind #menuBtn; opening it moves focus to the first link, as the button
+// comes after them in tab order): a link, Escape, a tap elsewhere or a screen wide enough for the links in the bar closes it
 const menuBtn = $('#menuBtn');
 const setMenu = open => { nav.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); if (open) $('#navLinks a').focus({ preventScroll: true }); };
 menuBtn.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
 $('#navLinks').addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
 addEventListener('click', e => { if (nav.classList.contains('open') && !nav.contains(e.target)) setMenu(false); });
+matchMedia('(max-width:1219px)').addEventListener('change', e => { if (!e.matches) setMenu(false); });
 
 // the scan line stops while the hero is off screen
 new IntersectionObserver(([e]) => $('#top').classList.toggle('off', !e.isIntersecting)).observe($('#top'));

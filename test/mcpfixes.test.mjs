@@ -67,19 +67,23 @@ for (const mode of ['404', 'throw']) test(`mcp fix: the real stdio server surviv
   const p = spawn(process.execPath, ['--import', new URL('helpers/mcp-failing-fetch.mjs', import.meta.url).href, server], { env: { ...process.env, OO_STUB_FETCH: mode }, stdio: ['pipe', 'pipe', 'pipe'] });
   let out = '', err = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; });
   const send = m => p.stdin.write(JSON.stringify(m) + '\n'), wait = ms => new Promise(r => setTimeout(r, ms));
+  const answers = () => out.split('\n').slice(0, -1).filter(Boolean).map(l => JSON.parse(l));   // whole lines only
+  const answered = async id => { for (let i = 0; i < 400 && p.exitCode === null && !answers().some(m => m.id === id); i++) await wait(50); };   // up to 20 s: a busy PC takes seconds to start Node
   const exited = new Promise(r => p.on('exit', code => r(code)));
-  send({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
-  send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wildfires', arguments: { lat: 37, lon: -120, radius_km: 800 } } });
-  await wait(50);
-  send({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 1 } });
-  await wait(1200);   // the batches after the cancel fail here, if they are made at all
-  send({ jsonrpc: '2.0', id: 2, method: 'ping' });
-  await wait(300);
-  const answers = out.trim().split('\n').filter(Boolean).map(l => JSON.parse(l));
-  assert.ok(answers.some(m => m.id === 2 && m.result), `ping answered; stderr: ${err}`);
-  assert.ok(!answers.some(m => m.id === 1), 'a cancelled call gets no answer');
-  p.stdin.end();
-  assert.equal(await exited, 0, err);
+  try {
+    send({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
+    await answered(0);
+    send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wildfires', arguments: { lat: 37, lon: -120, radius_km: 800 } } });
+    await wait(50);
+    send({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 1 } });
+    await wait(1200);   // the batches after the cancel fail here, if they are made at all
+    send({ jsonrpc: '2.0', id: 2, method: 'ping' });
+    await answered(2);
+    assert.ok(answers().some(m => m.id === 2 && m.result), `ping answered; stderr: ${err}`);
+    assert.ok(!answers().some(m => m.id === 1), 'a cancelled call gets no answer');
+    p.stdin.end();
+    assert.equal(await exited, 0, err);
+  } finally { p.kill(); }   // a failed assertion must not leave the server, whose pipes keep this file running
 });
 
 // ---- #25: comets ----------------------------------------------------------------------------------------------------

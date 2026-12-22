@@ -37,7 +37,8 @@ header img{width:30px;height:30px} header b{font:900 18px/1 var(--display);lette
 /* layout shift (CLS 0.122 measured): the scrollbar that appears as the card grows slid the centred page sideways, and the
    footer under a one-line "Loading…" card was pushed down. The gutter is kept, and the card holds a screen's height */
 html{scrollbar-gutter:stable}
-#card{max-width:720px;margin:12px auto 0;padding:18px 18px 22px;position:relative;min-height:min(calc(100vh - 150px),860px)}
+body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}   /* a phone on its side: clear of the notch or island */
+#card{overflow-wrap:anywhere;max-width:720px;margin:12px auto 0;padding:18px 18px 22px;position:relative;min-height:min(calc(100vh - 150px),860px)}
 .embed #card{min-height:0}
 #card .x{display:none}
 #card .k{font:500 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--c,var(--accent))}
@@ -52,7 +53,7 @@ html{scrollbar-gutter:stable}
 .note{font-size:12px;color:var(--faint);margin:8px 2px 2px;line-height:1.4} .note.warn{color:#ffb44d}
 .tn-head{margin:4px 0 2px;font:500 16px/1.45 var(--body)} .tn-head b,.tn-p .ok,.tn-head .ok{color:#7dffa6} .tn-p{margin:0;font:500 14px/1.5 var(--body)} .tn-p small{color:var(--faint)}
 .tn-list{display:flex;flex-direction:column;gap:5px} .tn-row{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:10px;border:1px solid var(--edge-dim);background:rgba(230,237,243,.03);font:500 14px/1.45 var(--body)}
-.tn-row.dim{opacity:.5} .tn-row .ok{color:#7dffa6;font-weight:600} .tn-row .cl,.tn-head .cl{color:#ffb44d;font-weight:600} .tn-b{display:flex;gap:6px} .tn-b .chipbtn{padding:6px 10px;color:#7dffa6}
+.tn-row>span{min-width:0} .tn-row.dim{opacity:.5} .tn-row .ok{color:#7dffa6;font-weight:600} .tn-row .cl,.tn-head .cl{color:#ffb44d;font-weight:600} .tn-b{display:flex;gap:6px} .tn-b .chipbtn{padding:6px 10px;color:#7dffa6}
 /* a section whose data is still coming (src/globe/tonight.js skelLine, skelRows): it keeps its place, so nothing jumps when it lands */
 .tn-skel{position:relative;overflow:hidden;color:transparent;border-color:transparent;background:rgba(230,237,243,.04);border-radius:10px}
 .tn-skel::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(230,237,243,.07),transparent);transform:translateX(-100%);animation:tnShimmer 1.4s ease-in-out infinite}

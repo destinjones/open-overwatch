@@ -35,6 +35,9 @@ test('time: SimClock follows the wall clock when live, accumulates otherwise, cl
   assert.ok(!c.live && Math.abs(c.jd - (jdFromMs(now) + 60)) < 1e-9);
   const d = new SimClock({ jd: 100, rate: -10, min: 95, now: () => now }); d.tick(1);
   assert.equal(d.jd, 95);
+  assert.equal(d.rate, 0, 'stopped at the limit, not "running" there');
+  let told = 0; d.onLimit = () => { told++; }; d.tick(1); assert.equal(told, 0, 'at rest it says nothing');
+  d.setRate(-1); d.tick(1); assert.deepEqual([told, d.rate, d.jd], [1, 0, 95]);
   assert.ok(new SimClock({ now: () => now }).setRate(REAL_TIME).live);
 });
 

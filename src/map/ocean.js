@@ -12,7 +12,7 @@ import {
   NDBC_LATEST, NDBC_STATIONS, NDBC_TYPES, parseNdbcLatest, parseNdbcStations, mergeNdbc, waveLook, buoyRows, agoWords,
   dartUrl, ndbcPage, parseDart, dartStatus, DART_MODES,
   COOPS_STATIONS, parseCoopsStations, coopsDatum, coopsUrl, parseCoopsLatest, parseCoopsHilo, nextTides, tideRows, coopsPage,
-  SEA_AIR_IMAGERY, gibsDomainUrl, parseGibsDomain, aqUrl, parseAirQuality, aqiLook, aqGrid, aqRows,
+  SEA_AIR_IMAGERY, gibsDayWords, gibsDomainUrl, parseGibsDomain, aqUrl, parseAirQuality, aqiLook, aqGrid, aqRows,
 } from '../core/ocean.js';
 
 const G = 'Sea & sky', center = o => `<div class="actions"><button class="btn small" data-do="fly" data-lat="${num(o.lat)}" data-lon="${num(o.lon)}" data-z="8">Center</button></div><hr class="sep">`;
@@ -95,12 +95,12 @@ function gibsLayer(id, lyId, words) {
     if (tiles) map.removeLayer(tiles);
     tiles = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${spec.layer}/default/${day}/GoogleMapsCompatible_Level${lvl}/{z}/{y}/{x}.png`, { day, pane: 'seaair', opacity: id === 'sst' ? .8 : .75, maxNativeZoom: lvl, attribution: spec.credit });
     if (ly.on) tiles.addTo(map);
-    ly.desc = `${words} · ${day}`; ly.feed.count = 1;
+    ly.desc = `${words} · ${gibsDayWords(spec, day)}`; ly.feed.count = 1;
   } });
   return ly;
 }
 export const lySst = gibsLayer('sst', 'sst', 'NASA GHRSST MUR · daily, ~1 km · purple 0 °C, blue 10, green 18, yellow 22, red 30 °C');
-export const lySmoke = gibsLayer('smoke', 'smoke', 'Suomi NPP OMPS UV aerosol index · the UTC day\'s orbits so far · yellow from about 1 (smoke or dust), red at 3+');
+export const lySmoke = gibsLayer('smoke', 'smoke', 'NOAA-20 OMPS UV aerosol index · the orbits so far of the UTC day shown · yellow from about 1, red at 3+; above about 1.5 points to smoke or dust');
 
 /* ---------- air quality: the CAMS model on a grid over the view */
 export const lyAirq = Layers.add({ id: 'airq', group: G, name: 'Air quality (modelled)', desc: 'CAMS via Open-Meteo · PM2.5, ozone, NO2 and the US AQI on a grid over the view · a model, not a sensor', color: '#ffe066', shape: 'round', default: false, points: 'airq' });

@@ -102,9 +102,10 @@ city page exists once a site build has run with the city in `data/cities.json`, 
   Hyderabad 8, Chennai 6. A model from 2014 satellite data, said so on the page.
 - **ISRO missions**: Chandrayaan-1/-2/-3 (Vikram, propulsion module), Mangalyaan and Aditya-L1 are drawn in the Solar
   System view from NASA JPL Horizons tracks (`data/solar/spacecraft.json`, `brand/tools/make_spacecraft.py`); the
-  Moon and Mars orbiters fly Moon- or Mars-centred orbits. The page names where each track ends, and
+  Moon and Mars orbiters fly Moon- or Mars-centred orbits. The page sends people to each craft's card for
+  where its track ends (no dates in the text: they went stale at every refresh), and
   `test/india.test.mjs` warns two weeks before a "now" link (Chandrayaan-2, Aditya-L1) runs past its track. Chandrayaan-2's
-  track ends 2027-01-15 and Aditya-L1's 2027-03-22 (fetched 2026-12-22): before 2027-01-01, rerun
+  track ends 2027-01-15 and Aditya-L1's 2027-03-22 (fetched 2026-12-22): before 2027-01-08, rerun
   `python brand/tools/make_spacecraft.py --only "Chandrayaan-2,Aditya-L1"` (a few Horizons requests) and republish.
   Past the end, the missions list says "No position after <date>: this copy of the JPL Horizons track ends there" rather than "mission over".
 - **Air quality**: modelled (CAMS via Open-Meteo), not CPCB stations; the page points to CPCB, IMD and NCS for anything

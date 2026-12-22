@@ -338,7 +338,9 @@ test('finding an airport by code, name or city', () => {
   assert.equal(findAirport(list, 'Heathrow').icao, 'EGLL'); assert.equal(findAirport(list, 'gatwick airport').icao, 'EGKK');
   assert.equal(findAirport(list, 'Charles de Gaulle').icao, 'LFPG'); assert.equal(findAirport(list, 'Denver').icao, 'KDEN', 'the large one');
   assert.equal(findAirport(list, 'kennedy').icao, 'KJFK'); assert.equal(findAirport(list, 'laguardia').icao, 'KLGA');
-  assert.equal(findAirport(list, 'london city').icao, 'EGLC'); assert.equal(findAirport(list, 'atlantis'), null); assert.equal(findAirport(list, ''), null);
+  assert.equal(findAirport(list, 'london city').icao, 'EGLC'); assert.equal(findAirport(list, 'atlantis'), null);
+  const tkeetna = [{ icao: 'PATK', iata: 'TKA', name: 'Talkeetna Airport', city: 'Talkeetna', lat: 62.3, lon: -150.1, size: 1 }];
+  assert.equal(findAirport(tkeetna, 'Etna'), null, 'the volcano, not a town that ends in it'); assert.equal(findAirport(tkeetna, 'talkeet').icao, 'PATK'); assert.equal(findAirport(list, ''), null);
 });
 
 import { parse as voice } from '../src/core/voicecmd.js';

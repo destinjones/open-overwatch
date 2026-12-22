@@ -252,7 +252,7 @@ export function findAirport(list, query) {
     const [name, city] = n;
     let s = 0;
     if (city === q) s = 50;
-    else if (name.includes(q)) s = name.startsWith(q) || name.includes(' ' + q) ? 60 : 40;
+    else if (name.includes(q)) s = name.startsWith(q) || name.includes(' ' + q) ? 60 : q.length > 5 ? 40 : 0;   // inside a word only for longer queries: "etna" is not Talkeetna
     else if (words.length > 1 && words.every(w => name.includes(w) || city.includes(w))) s = 30;
     if (!s) continue;
     s += a.size === 2 ? 20 : 0;

@@ -79,18 +79,21 @@ h3{font-size:28px}
 .site-nav .links{gap:22px;letter-spacing:.1em}
 .site-nav .wrap{gap:22px}
 nav .tools{display:flex;gap:10px;align-items:center}
-@media (max-width:1020px){
+/* the six links, the language button and the CTA need that much on one line */
+@media (max-width:1180px){
   .site-nav .links{display:none} nav .tools{margin-left:auto} .menu-btn{display:inline-flex;margin-left:0}
   /* the menu: the same section links, stacked under the bar */
-  nav.open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;left:0;right:0;margin:0;padding:6px var(--gut) 14px;
+  nav.open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;left:0;right:0;margin:0;padding:6px var(--gut-r) 14px var(--gut-l);
     background:rgba(4,6,10,.97);border-bottom:1px solid var(--line);font-size:14px}
   nav.open .links a{padding:8px 0;border-bottom:1px solid var(--line)} nav.open .links a:last-child{border-bottom:0} nav.open .links a::after{display:none}
 }
-@media (max-width:520px){.brand .full{display:none} nav .wrap{gap:10px} nav .go{display:none}}
+@media (max-width:640px){nav .go{display:none}}   /* no room for it on one line; the same button is just below */
+@media (max-width:520px){.brand .full{display:none} nav .wrap{gap:10px}}
 
 /* ---- buttons: src/app/site.css; Devanagari wants a size up */
 :root[data-lang=hi] .btn{font-size:15px}
 :root[data-lang=hi] .btn.small{font-size:14px}
+nav .btn{white-space:nowrap}
 .lang-btn{font-family:var(--mono)}
 .lang-btn [lang=hi]{font-family:system-ui,"Nirmala UI","Noto Sans Devanagari",sans-serif;font-size:15px;font-weight:600}
 :root[data-lang=en] .lang-btn .to-en,:root[data-lang=hi] .lang-btn .to-hi{display:none}
@@ -111,7 +114,7 @@ nav .tools{display:flex;gap:10px;align-items:center}
 .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .cta-note{font:13px/1.5 var(--mono);color:var(--ink-faint);margin-top:16px;letter-spacing:.03em;max-width:620px}
 .cta-note [lang=hi]{font-size:14.5px}
-.feed{position:absolute;right:var(--gut);bottom:clamp(40px,8vh,100px);width:350px;border:1px solid var(--line-strong);
+.feed{position:absolute;right:var(--gut-r);bottom:clamp(40px,8vh,100px);width:350px;border:1px solid var(--line-strong);
   background:rgba(6,9,14,.76);backdrop-filter:blur(10px);font:12.5px/1.5 var(--mono);z-index:2}
 .feed header{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--ink-dim);letter-spacing:.14em;text-transform:uppercase;font-size:11px}
 .feed header b{color:var(--saffron);font-weight:500}
@@ -149,6 +152,7 @@ section{padding:clamp(70px,10vw,130px) 0}
 .menu .fine{font-size:13.5px;color:var(--ink-faint)}
 @media (max-width:980px){.menu{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){.menu{grid-template-columns:1fr}}
+@media (min-width:641px) and (max-width:980px){.menu>:last-child:nth-child(odd){grid-column:1/-1}}   /* nine cards: the last fills its row, or the grid's line colour shows as an empty block */
 .list{list-style:none;margin:0;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
 .list li{border-bottom:1px solid var(--line);padding:9px 0;font-size:15px;display:grid;gap:2px}
 .list li a{text-decoration:none;color:var(--ink)} .list li a:hover{color:var(--lch)}
@@ -401,7 +405,7 @@ footer p{margin:0 0 10px}
           <a class="btn small primary" href="../../solar.html#f=craft%3AChandrayaan-2"><span lang="en">Where is Chandrayaan-2 now?</span><span lang="hi">चंद्रयान-2 अभी कहाँ है?</span></a>
           <a class="btn small" href="../../solar.html#f=craft%3AAditya-L1"><span lang="en">Fly to Aditya-L1</span><span lang="hi">आदित्य-L1 तक चलिए</span></a>
         </div>
-        <p class="fine"><span lang="en">Trajectories: NASA JPL Horizons. Chandrayaan-2's published track runs to 26 November 2026 (a prediction after 18 October), Aditya-L1's to January 2027.</span><span lang="hi">ट्रैक: NASA JPL Horizons। चंद्रयान-2 का प्रकाशित ट्रैक 26 नवंबर 2026 तक है (18 अक्टूबर के बाद अनुमान), आदित्य-L1 का जनवरी 2027 तक।</span></p>
+        <p class="fine"><span lang="en">Trajectories: NASA JPL Horizons. Published tracks run a few weeks to a few months ahead; each spacecraft's card shows where its own one ends.</span><span lang="hi">ट्रैक: NASA JPL Horizons। प्रकाशित ट्रैक कुछ हफ़्ते से कुछ महीने आगे तक के होते हैं; हर यान के कार्ड पर लिखा है कि उसका ट्रैक कब तक है।</span></p>
       </article>
     </div>
   </div>

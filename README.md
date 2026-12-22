@@ -4,7 +4,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23348946.svg)](https://doi.org/10.5281/zenodo.23348946)
 
-**From your street to the cosmic web, live.** 18,000+ satellites (every active one plus three debris clouds), storms,
+**From your street to the cosmic web, live.** 18,000+ satellites (the active ones CelesTrak lists plus three debris clouds), storms,
 quakes and tonight's sky, then the planets, 1.57 million asteroids, the planets of other stars and 43,480 galaxies, in
 **one continuous zoom**. Positions are checked against NASA JPL. It runs in your browser (phones too), with no install,
 no account and no build step.

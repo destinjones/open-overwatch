@@ -11,7 +11,9 @@
   --civ:var(--oo-civ); --mil:var(--oo-mil); --emg:var(--oo-emg); --sat:var(--oo-sat); --ship:var(--oo-ship); --qk:var(--oo-qk);
   --evt:var(--oo-evt); --cam:var(--oo-cam); --lch:var(--oo-lch);
   --display:var(--oo-font-display); --body:var(--oo-font-body); --mono:var(--oo-font-mono);
-  --gut:var(--oo-gutter); --max:var(--oo-max-doc);
+  /* every page lays out under a phone's notch or island (viewport-fit=cover); --gut-l and --gut-r keep text and buttons clear of it */
+  --gut:var(--oo-gutter); --gut-l:max(var(--oo-gutter),env(safe-area-inset-left,0px)); --gut-r:max(var(--oo-gutter),env(safe-area-inset-right,0px));
+  --max:var(--oo-max-doc);
   color-scheme:dark;
 }
 
@@ -24,11 +26,11 @@ a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{text-decoration-color:var(--oo-accent)}
 img,video{display:block;max-width:100%}
 img{height:auto}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--oo-gutter)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut-r) 0 var(--gut-l)}
 [hidden]{display:none!important}
 .mono{font-family:var(--oo-font-mono)}
 /* the pages' own skip link looks like the shared one (.oo-skip in shell.css) */
-.skip{position:fixed;left:12px;top:-60px;z-index:var(--oo-z-overlay);padding:10px 14px;border-radius:var(--oo-r-sm);background:var(--oo-accent);
+.skip{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:-60px;z-index:var(--oo-z-overlay);padding:10px 14px;border-radius:var(--oo-r-sm);background:var(--oo-accent);
   color:var(--oo-on-accent);font:var(--oo-fw-semibold) var(--oo-fs-sm)/1 var(--oo-font-mono);text-decoration:none;box-shadow:var(--oo-shadow-1)}
 .skip:focus{top:calc(10px + env(safe-area-inset-top,0px))}
 .num{font-variant-numeric:tabular-nums}
@@ -90,12 +92,15 @@ kbd{display:inline-block;min-width:1.7em;text-align:center;padding:1px 6px;borde
   .site-nav[data-menu=shared] .links{display:none}
   .site-nav[data-menu=shared] .menu-btn{display:inline-flex}
   .site-nav[data-menu=shared].open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;left:0;right:0;margin:0;
-    padding:6px var(--oo-gutter) 14px;background:rgba(4,6,10,.97);border-bottom:1px solid var(--oo-line);font-size:14px}
+    padding:6px var(--gut-r) 14px var(--gut-l);background:rgba(4,6,10,.97);border-bottom:1px solid var(--oo-line);font-size:14px}
   .site-nav[data-menu=shared].open .links a{padding:8px 0;border-bottom:1px solid var(--oo-line)}
   .site-nav[data-menu=shared].open .links a:last-child{border-bottom:0}
   .site-nav[data-menu=shared].open .links a::after{display:none}
   .site-nav .links a[aria-current]{color:var(--oo-accent)}
 }
+/* the open menu hangs from a bar that stays put: where it is taller than the screen (a phone on its side) it scrolls itself.
+   A page's script closes the menu when the links are back in the bar, where they must not become a scroll box */
+.site-nav.open .links{max-height:calc(100vh - var(--oo-nav-h));max-height:calc(100dvh - var(--oo-nav-h));overflow-y:auto;overscroll-behavior:contain}
 .site-nav.open .links{animation:oo-drop var(--oo-dur-3) var(--oo-ease-out)}
 @media (max-width:480px){.brand{font-size:16px;gap:9px}.brand img{width:26px;height:26px}}
 /* phones: a solid bar instead of a live blur, which costs frames on low-end Android */

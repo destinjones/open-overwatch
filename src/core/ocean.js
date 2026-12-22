@@ -134,20 +134,28 @@ export function nextTides(list, now = Date.now()) {
 
 // ---------------------------------------------------------------- NASA GIBS: imagery, colour maps, reading a pixel
 export const GIBS_GEO = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/';
-/** The imagery layers: GIBS layer, tile matrix set and its deepest level, colour map, unit, and what it shows. */
+/** The imagery layers: GIBS layer, tile matrix set and its deepest level, colour map, unit, what it shows, and how many days
+ *  behind today its newest picture normally is (lag). Smoke is NOAA-20's: the Suomi NPP product ended on 2026-11-02. */
 export const SEA_AIR_IMAGERY = Object.freeze({
   sst: { layer: 'GHRSST_L4_MUR_Sea_Surface_Temperature', matrix: '1km', maxLevel: 6, colormap: 'GHRSST_Sea_Surface_Temperature', unit: '°C', digits: 1,
-    name: 'Sea-surface temperature', source: "GHRSST MUR L4 (NASA JPL): yesterday's pre-dawn temperature, gaps filled", credit: 'Sea-surface temperature: GHRSST MUR (NASA JPL PO.DAAC), via NASA GIBS' },
-  smoke: { layer: 'OMPS_Aerosol_Index', matrix: '2km', maxLevel: 5, colormap: 'OMPS_Aerosol_Index', unit: '', digits: 2,
-    name: 'UV aerosol index (smoke and dust)', source: "Suomi NPP OMPS: the UTC day's orbits so far (places not yet passed over are empty)", credit: 'Smoke and dust: Suomi NPP OMPS aerosol index (NASA), via NASA GIBS' },
+    name: 'Sea-surface temperature', source: "GHRSST MUR L4 (NASA JPL): the pre-dawn temperature of the day shown, gaps filled", lag: 1, credit: 'Sea-surface temperature: GHRSST MUR (NASA JPL PO.DAAC), via NASA GIBS' },
+  smoke: { layer: 'OMPS_NOAA20_NadirMapper_AerosolIndex_380', matrix: '2km', maxLevel: 5, colormap: 'OMPS_Aerosol_Index', unit: '', digits: 2,
+    name: 'UV aerosol index (smoke and dust)', source: "NOAA-20 OMPS: the orbits so far of the UTC day shown (places not yet passed over are empty)", lag: 0, credit: 'Smoke and dust: NOAA-20 OMPS aerosol index (NASA), via NASA GIBS' },
 });
-/** GIBS's list of the days a layer has between two dates (its DescribeDomains answer), to name the newest one. */
-export const gibsDomainUrl = (spec, now = Date.now()) => `${GIBS_GEO}1.0.0/${spec.layer}/default/${spec.matrix}/all/${new Date(now - 20 * 864e5).toISOString().slice(0, 10)}--${new Date(now + 864e5).toISOString().slice(0, 10)}.xml`;
+/** GIBS's list of the days a layer has in the last 120 (its DescribeDomains answer), to name the newest one: long enough that a
+ *  product that stopped still gives its last day instead of nothing. */
+export const gibsDomainUrl = (spec, now = Date.now()) => `${GIBS_GEO}1.0.0/${spec.layer}/default/${spec.matrix}/all/${new Date(now - 120 * 864e5).toISOString().slice(0, 10)}--${new Date(now + 864e5).toISOString().slice(0, 10)}.xml`;
 /** The newest day in a DescribeDomains answer ('YYYY-MM-DD'), or null. Domains are 'a/b/P1D' periods or single days, comma-separated. */
 export function parseGibsDomain(xml) {
   const d = (/<Domain>([^<]*)<\/Domain>/.exec(String(xml)) || [])[1]; if (!d) return null;
   const days = d.split(',').flatMap(x => x.split('/').filter(y => /^\d{4}-\d\d-\d\d/.test(y))).map(y => y.slice(0, 10)).sort();
   return days[days.length - 1] || null;
+}
+/** Which day a picture is of, in words: the day, how old it is when that is more than the product's usual lag, or that nobody said. */
+export function gibsDayWords(spec, day, now = Date.now()) {
+  const t = /^\d{4}-\d\d-\d\d$/.test(day || '') ? Date.parse(day) : NaN; if (!Number.isFinite(t)) return 'date unknown: NASA did not say which day this is';
+  const old = Math.floor(now / 864e5) - Math.round(t / 864e5);
+  return old > (spec.lag || 0) + 2 ? `${day}, ${old} days old: NASA has nothing newer` : day;
 }
 export const gibsColormapUrl = name => `https://gibs.earthdata.nasa.gov/colormaps/v1.3/${name}.xml`;
 /** A tile URL in GIBS's geographic grid ("default" date = the newest day it has). */
